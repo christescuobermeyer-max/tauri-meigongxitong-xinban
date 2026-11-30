@@ -537,7 +537,7 @@ dependencies = [
 
 [[package]]
 name = "csgh-image-studio"
-version = "3.0.76"
+version = "3.0.77"
 dependencies = [
  "aliyun-oss-rust-sdk",
  "anyhow",
