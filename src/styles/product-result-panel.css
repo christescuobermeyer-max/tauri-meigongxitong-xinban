@@ -21,6 +21,21 @@
   line-height: 1;
 }
 
+.product-name-chip__remove {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-faint);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.product-name-chip__remove:hover {
+  color: var(--fg);
+}
+
 .product-batch-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

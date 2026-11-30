@@ -14,6 +14,7 @@ deepEqual(listWorkspaceNavigation(false).map((item) => item.key), [
   "productImage",
   "productGif",
   "productBatch",
+  "productTable",
   "packageImage",
   "pictureWall",
   "videoSignboard",
@@ -30,6 +31,6 @@ deepEqual(listWorkspaceNavigation(false).map((item) => item.key), [
 ]);
 
 const adminNavigation = listWorkspaceNavigation(true);
-equal(adminNavigation.length, 18);
+equal(adminNavigation.length, 19);
 equal(adminNavigation.at(-1)?.key, "admin");
 equal(adminNavigation.some((item) => item.key === "pSignboard"), false);

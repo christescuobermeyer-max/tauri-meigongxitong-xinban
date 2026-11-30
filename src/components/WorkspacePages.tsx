@@ -15,6 +15,7 @@ import PictureWallWorkspacePage from "./workspace/PictureWallWorkspacePage";
 import PSignboardWorkspacePage from "./workspace/PSignboardWorkspacePage";
 import ProductBatchWorkspacePage from "./workspace/ProductBatchWorkspacePage";
 import ProductImageWorkspacePage from "./workspace/ProductImageWorkspacePage";
+import ProductTableWorkspacePage from "./workspace/ProductTableWorkspacePage";
 import ThreePieceWorkspacePage from "./workspace/ThreePieceWorkspacePage";
 import VideoSignboardWorkspacePage from "./workspace/VideoSignboardWorkspacePage";
 import type { GenerationWorkspace } from "../hooks/useGenerationWorkspace";
@@ -74,6 +75,19 @@ export default function WorkspacePages({ workspace }: Props) {
         <CapacityNotice workspace={workspace} />
         <ProductBatchWorkspacePage
           slots={workspace.productBatchSlots}
+          elapsed={workspace.elapsed}
+          globalBusy={workspace.generationCapacityFull}
+        />
+      </div>
+    );
+  }
+
+  if (workspace.tab === "productTable") {
+    return (
+      <div className="page">
+        <CapacityNotice workspace={workspace} />
+        <ProductTableWorkspacePage
+          slots={workspace.productTableSlots}
           elapsed={workspace.elapsed}
           globalBusy={workspace.generationCapacityFull}
         />

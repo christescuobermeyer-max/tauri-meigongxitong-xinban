@@ -1,0 +1,59 @@
+import { equal, deepEqual, ok, rejects } from "node:assert/strict";
+import JSZip from "jszip";
+import { WORKSPACE_CATALOG, listWorkspaceNavigation } from "../src/lib/workspace-catalog";
+import { buildProductTablePrompt, extractProductRows, parseProductTable } from "../src/lib/product-table";
+import { readProjectFile as readFileSync } from "./helpers/source-tree.mjs";
+
+function read(path: string) {
+  return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+}
+
+// 按美团批量上架模板的结构构造一个最小 xlsx：表头、说明行、示例行、多规格重复行、内联字符串、XML 转义。
+async function buildWorkbook() {
+  const zip = new JSZip();
+  zip.file("xl/workbook.xml", `<workbook><sheets><sheet name="录入说明（必读）" sheetId="2" r:id="rId2"/><sheet name="菜品录入" sheetId="1" r:id="rId1"/></sheets></workbook>`);
+  zip.file("xl/_rels/workbook.xml.rels", `<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>`);
+  const strings = ["分类名称", "商品名称", "说明", "必填", "示例商品", "豆腐脑", "新品上线", "西兰花 (5串起)", "锅包肉", "鱼&amp;虾"];
+  zip.file("xl/sharedStrings.xml", `<sst>${strings.map((s) => `<si><t>${s}</t></si>`).join("")}</sst>`);
+  const cell = (ref: string, index: number) => `<c r="${ref}" t="s"><v>${index}</v></c>`;
+  zip.file("xl/worksheets/sheet1.xml", `<worksheet><sheetData>
+    <row r="1">${cell("B1", 0)}${cell("C1", 1)}</row>
+    <row r="2">${cell("A2", 2)}${cell("B2", 3)}${cell("C2", 3)}</row>
+    <row r="3">${cell("A3", 4)}${cell("B3", 6)}${cell("C3", 5)}</row>
+    <row r="4">${cell("B4", 6)}${cell("C4", 7)}<c r="E4"><v>2.2</v></c></row>
+    <row r="5">${cell("B5", 6)}${cell("C5", 8)}</row>
+    <row r="6">${cell("B6", 6)}${cell("C6", 8)}</row>
+    <row r="7">${cell("B7", 6)}<c r="C7" t="inlineStr"><is><t>手工馄饨</t></is></c></row>
+    <row r="8">${cell("B8", 6)}${cell("C8", 9)}</row>
+    <row r="9"><c r="B9"/></row>
+  </sheetData></worksheet>`);
+  zip.file("xl/worksheets/sheet2.xml", `<worksheet><sheetData/></worksheet>`);
+  return zip.generateAsync({ type: "uint8array" });
+}
+
+const rows = await parseProductTable(await buildWorkbook());
+deepEqual(rows.map((row) => row.name), ["西兰花 (5串起)", "锅包肉", "手工馄饨", "鱼&虾"]);
+equal(rows[0].category, "新品上线");
+
+await rejects(parseProductTable(new Uint8Array([1, 2, 3])), /xlsx/);
+await rejects(Promise.resolve().then(() => extractProductRows([["分类名称", "价格"]])), /商品名称/);
+await rejects(Promise.resolve().then(() => extractProductRows([["分类名称", "商品名称"], ["说明", "必填"]])), /没有读到/);
+
+const meituan = buildProductTablePrompt(" 老张烧烤 ", " 锅包肉 ", "meituan", false);
+ok(meituan.includes("「老张烧烤」"));
+ok(meituan.includes("商品名称：锅包肉"));
+ok(meituan.includes("4:3 横版"));
+ok(meituan.includes("不要出现任何文字"));
+const taobao = buildProductTablePrompt("老张烧烤", "锅包肉", "taobao", true);
+ok(taobao.includes("1:1 正方形"));
+ok(taobao.includes("写出菜名「锅包肉」"));
+
+equal(WORKSPACE_CATALOG.productTable.title, "表格批量生成");
+ok(listWorkspaceNavigation(false).some((item) => item.key === "productTable"));
+
+const hook = read("src/hooks/useProductTableWorkspace.ts");
+ok(hook.includes("product_images: []"));
+ok(hook.includes('asset_kind: "product"'));
+ok(read("src/hooks/generation/useWorkspaceSlots.ts").includes("productTableSlots"));
+ok(read("src/components/WorkspacePages.tsx").includes('workspace.tab === "productTable"'));
+ok(read("package.json").includes('"jszip"'));

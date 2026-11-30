@@ -8,6 +8,7 @@ import usePSignboardWorkspace from "../usePSignboardWorkspace";
 import usePictureWallWorkspace from "../usePictureWallWorkspace";
 import useProductBatchWorkspace from "../useProductBatchWorkspace";
 import useProductImageWorkspace from "../useProductImageWorkspace";
+import useProductTableWorkspace from "../useProductTableWorkspace";
 import useThreePieceWorkspace from "../useThreePieceWorkspace";
 import type { GenerationLine } from "../../types";
 import type { useWorkspaceHistory } from "./useWorkspaceHistory";
@@ -55,6 +56,18 @@ export function useWorkspaceSlots({ generationLine, setGenerationLine, toast, re
     useProductBatchWorkspace({ generationLine, setGenerationLine, onToast: toast.show, onRecordHistory: recordHistory }),
     useProductBatchWorkspace({ generationLine, setGenerationLine, onToast: toast.show, onRecordHistory: recordHistory }),
     useProductBatchWorkspace({ generationLine, setGenerationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+  ] as const;
+  const productTableSlots = [
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
+    useProductTableWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
   ] as const;
   const packageImageSlots = [
     usePackageImageWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
@@ -141,5 +154,5 @@ export function useWorkspaceSlots({ generationLine, setGenerationLine, toast, re
     useDataAnalysisWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
   ] as const;
   const menuDesign = useMenuDesignWorkspace({ onToast: toast.show, onRecordHistory: recordHistory });
-  return { threePieceSlots, productImageSlots, productBatchSlots, packageImageSlots, pictureWallSlots, pSignboardSlots, imageEditSlots, detailPageSlots, brandStorySlots, dataAnalysisSlots, menuDesign };
+  return { threePieceSlots, productImageSlots, productBatchSlots, productTableSlots, packageImageSlots, pictureWallSlots, pSignboardSlots, imageEditSlots, detailPageSlots, brandStorySlots, dataAnalysisSlots, menuDesign };
 }
