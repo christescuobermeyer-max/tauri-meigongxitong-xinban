@@ -59,12 +59,13 @@
 ## 实现约束
 
 - 默认使用中文回复。
-- 在本项目内代用户调用生图或修图接口时，统一默认使用 `gpt-image-2.6`（1K），以降低出图费用（2026-11-18 用户要求）。
+- 在本项目内代用户调用生图或修图接口时，统一默认使用 `gpt-image-2.6`（1K），以降低出图费用（2026-11-18 用户要求）。每张价格（2026-11-30 用户告知）：1K（`gpt-image-2.6`）0.01 元、2K（`gpt-image-2.6-2k`）0.02 元、4K（`gpt-image-2.6-4k`）0.03 元。
 - 改动要小而准：只改完成当前请求必需的文件，不做顺手重构。
 - 不要回退用户已有改动。
 - 每完成一项修改就提交并推送，不要在本地积压未提交改动；发布自动更新前工作区必须已全部提交，`update:publish` 的 stage / upload-msi / enable 会拒绝未提交的工作区。
 - 代码风格跟随现有文件，不引入无必要的新抽象。
 - 涉及新功能或修复时，优先补对应测试，再实现。
+- 在 Mac 上给本项目装依赖必须加 `--no-bin-links`（如 `npm install <包> --no-bin-links`）：项目盘是 macFUSE 挂载的 NTFS，不允许 chmod，普通 `npm install` 会报 EPERM 并把整个 `node_modules` 回滚删除；此时 `.bin` 不存在，用 `node node_modules/typescript/bin/tsc`、`node node_modules/vite/bin/vite.js` 代替 `npx`（2026-11-30 踩过）。
 - 前端构建至少验证 `npm run build`；Rust/Tauri 改动按影响范围跑 `cargo test` 或 `npm run tauri:build`。
 - 发布新安装包或启用强制更新前，必须先读 `docs/自动更新.md` 并按流程操作。
 - 不要把真实密钥、完整签名 URL、数据库连接串写进文档或提交记录。
