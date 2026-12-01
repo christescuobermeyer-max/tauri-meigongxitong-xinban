@@ -15,6 +15,8 @@ export function useVideoSignboard({ onToast }: Options) {
   const [inputUrl, setInputUrl] = useState("");
   const [videoSource, setVideoSource] = useState<VideoSource | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
+  // 编辑区预览用的原始视频（软件下载或转码出的缓存文件），导出成功后由 Rust 端删除
+  const [previewFilePath, setPreviewFilePath] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingTarget, setProcessingTarget] = useState<VideoExportTarget | null>(null);
@@ -60,6 +62,7 @@ export function useVideoSignboard({ onToast }: Options) {
       setCategory(extractedCategory);
       setCustomFileName(extractedCategory);
       setPreviewUrl(convertFileSrc(localPath));
+      setPreviewFilePath(localPath);
       onToast("视频解析成功", "success");
     } catch (err) {
       const message = getErrorMessage(err, "解析失败");
@@ -93,6 +96,7 @@ export function useVideoSignboard({ onToast }: Options) {
       setCustomFileName(stem);
       setVideoSource({ type: "local", filePath, displayName: stem });
       setPreviewUrl(convertFileSrc(previewPath));
+      setPreviewFilePath(previewPath);
       onToast("本地视频已加载", "success");
     } catch (err) {
       const message = getErrorMessage(err, "选择本地视频失败");
@@ -141,6 +145,7 @@ export function useVideoSignboard({ onToast }: Options) {
               crop,
               exportTarget,
               includeAudio,
+              previewPath: previewFilePath || undefined,
             })
           : await invoke<string>("process_local_video", {
               inputPath: videoSource.filePath,
@@ -148,6 +153,7 @@ export function useVideoSignboard({ onToast }: Options) {
               crop,
               exportTarget,
               includeAudio,
+              previewPath: previewFilePath || undefined,
             });
 
       setProgress(100);
@@ -155,6 +161,7 @@ export function useVideoSignboard({ onToast }: Options) {
       if (folderPath) setExportPath(folderPath);
       setRefreshTrigger((prev) => prev + 1);
       onToast(`视频处理完成：${outputPath}`, "success");
+      clearEditor();
     } catch (err) {
       const message = getErrorMessage(err, "未知错误");
       onToast(`处理失败：${message}`, "error");
@@ -174,16 +181,33 @@ export function useVideoSignboard({ onToast }: Options) {
     }
   }
 
-  function handleReset() {
-    setInputUrl("");
+  async function changeExportFolder() {
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const selectedPath = await invoke<string | null>("choose_video_export_path");
+      if (!selectedPath) return;
+      setExportPath(selectedPath);
+      onToast(`保存文件夹已更改为：${selectedPath}`, "success");
+    } catch (err) {
+      onToast(getErrorMessage(err, "更改保存文件夹失败"), "error");
+    }
+  }
+
+  function clearEditor() {
     setVideoSource(null);
     setPreviewUrl("");
+    setPreviewFilePath("");
     setError("");
     setCropArea({ x: 0, y: 0, width: 692, height: 390 });
     setTimeRange({ start: 0, end: 0 });
     setProgress(0);
     setCategory("");
     setCustomFileName("");
+  }
+
+  function handleReset() {
+    setInputUrl("");
+    clearEditor();
     onToast("已重置，可粘贴新链接或上传本地视频", "info");
   }
 
@@ -213,5 +237,6 @@ export function useVideoSignboard({ onToast }: Options) {
     handleProcess,
     handleReset,
     openExportFolder,
+    changeExportFolder,
   };
 }

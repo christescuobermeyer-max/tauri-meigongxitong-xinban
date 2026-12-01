@@ -93,6 +93,7 @@ pub fn run() {
             video_commands::process_video,
             video_commands::process_local_video,
             video_commands::get_video_export_path,
+            video_commands::choose_video_export_path,
             video_commands::list_exported_videos,
             video_commands::open_export_folder,
             video_commands::delete_exported_video,

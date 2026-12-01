@@ -28,6 +28,7 @@ export default function VideoSignboardPage() {
     handleProcess,
     handleReset,
     openExportFolder,
+    changeExportFolder,
     setCropArea,
     setTimeRange,
   } = useVideoSignboard({ onToast: toast.show });
@@ -57,6 +58,16 @@ export default function VideoSignboardPage() {
             <button className="btn btn--secondary btn--sm" type="button" onClick={openExportFolder} disabled={!exportPath}>
               <IconFolder style={{ width: 13, height: 13 }} />
               打开导出文件夹
+            </button>
+            <button
+              className="btn btn--secondary btn--sm"
+              type="button"
+              onClick={changeExportFolder}
+              disabled={isProcessing}
+              title={exportPath ? `当前保存到：${exportPath}` : "还没有设置保存文件夹，第一次导出时也会让你选择"}
+            >
+              <IconFolder style={{ width: 13, height: 13 }} />
+              {exportPath ? "更改保存文件夹" : "选择保存文件夹"}
             </button>
           </div>
         </div>

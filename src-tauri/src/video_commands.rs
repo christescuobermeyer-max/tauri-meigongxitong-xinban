@@ -92,8 +92,8 @@ use preview::*;
 mod export;
 use export::*;
 
-pub use configuration::{get_video_export_path};
-pub use configuration::{__cmd__get_video_export_path};
+pub use configuration::{get_video_export_path, choose_video_export_path};
+pub use configuration::{__cmd__get_video_export_path, __cmd__choose_video_export_path};
 
 pub use history::{list_exported_videos, open_export_folder, delete_exported_video};
 pub use history::{__cmd__list_exported_videos, __cmd__open_export_folder, __cmd__delete_exported_video};

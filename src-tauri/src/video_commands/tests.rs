@@ -64,3 +64,20 @@ fn export_history_excludes_preview_source_videos() {
     assert!(!is_exported_video_file_name("local_preview_123.mp4"));
     assert!(is_exported_video_file_name("门店视频店招.mp4"));
 }
+
+#[test]
+fn only_preview_videos_inside_cache_dir_are_removable() {
+    let root = std::env::temp_dir().join(format!("csgh-video-cleanup-{}", uuid::Uuid::new_v4()));
+    let cache_dir = root.join("cache");
+    let user_dir = root.join("user");
+    std::fs::create_dir_all(&cache_dir).unwrap();
+    std::fs::create_dir_all(&user_dir).unwrap();
+
+    assert!(is_removable_preview_file(&cache_dir.join("preview_1.mp4"), &cache_dir));
+    assert!(is_removable_preview_file(&cache_dir.join("local_preview_1.mp4"), &cache_dir));
+    assert!(!is_removable_preview_file(&cache_dir.join("门店视频店招.mp4"), &cache_dir));
+    assert!(!is_removable_preview_file(&cache_dir.join("preview_1.mov"), &cache_dir));
+    assert!(!is_removable_preview_file(&user_dir.join("preview_1.mp4"), &cache_dir));
+
+    let _ = std::fs::remove_dir_all(&root);
+}

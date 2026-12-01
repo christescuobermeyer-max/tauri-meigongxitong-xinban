@@ -90,4 +90,59 @@ pub async fn get_video_export_path(app: AppHandle) -> Result<Option<String>, Str
     Ok(read_export_config(&app))
 }
 
+// 更改视频导出保存位置：弹窗定位到当前文件夹，用户取消时返回 None 保持原设置
+#[tauri::command]
+pub async fn choose_video_export_path(app: AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let mut dialog = app.dialog().file().set_title("选择视频导出保存位置");
+    if let Some(current_path) = read_export_config(&app) {
+        dialog = dialog.set_directory(current_path);
+    }
+    let Some(selected) = dialog.blocking_pick_folder() else {
+        return Ok(None);
+    };
+
+    let selected_path = selected.to_string();
+    std::fs::create_dir_all(&selected_path).map_err(|e| format!("创建导出目录失败: {}", e))?;
+    save_export_config(&app, &selected_path)?;
+    Ok(Some(selected_path))
+}
+
+// 只允许删除缓存目录里软件自己生成的 preview_ / local_preview_ 视频，绝不删除用户自己的本地视频
+pub(super) fn is_removable_preview_file(path: &std::path::Path, cache_dir: &std::path::Path) -> bool {
+    let Some(file_name) = path.file_name().and_then(|name| name.to_str()) else {
+        return false;
+    };
+    let lower = file_name.to_ascii_lowercase();
+    let is_preview_name = lower.ends_with(".mp4")
+        && (lower.starts_with("preview_") || lower.starts_with("local_preview_"));
+    if !is_preview_name {
+        return false;
+    }
+    match (
+        path.parent().and_then(|dir| dir.canonicalize().ok()),
+        cache_dir.canonicalize().ok(),
+    ) {
+        (Some(parent), Some(cache_dir)) => parent == cache_dir,
+        _ => false,
+    }
+}
+
+// 删除原始缓存视频；失败只记日志，不影响已经保存好的剪辑视频
+pub(super) fn remove_preview_cache_file(app: &AppHandle, path: &str) {
+    let path = PathBuf::from(path);
+    let Some(cache_dir) = read_cache_config(app) else {
+        return;
+    };
+    if !is_removable_preview_file(&path, std::path::Path::new(&cache_dir)) {
+        println!("⚠️ [remove_preview_cache_file] 跳过非缓存视频: {:?}", path);
+        return;
+    }
+    match std::fs::remove_file(&path) {
+        Ok(()) => println!("🗑️ [remove_preview_cache_file] 已删除原始视频: {:?}", path),
+        Err(error) => println!("⚠️ [remove_preview_cache_file] 删除原始视频失败 {:?}: {}", path, error),
+    }
+}
+
 // 视频文件信息结构体
