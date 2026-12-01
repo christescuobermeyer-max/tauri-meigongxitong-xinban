@@ -47,12 +47,30 @@ ok(meituan.includes("不要出现任何文字"));
 const taobao = buildProductTablePrompt("老张烧烤", "锅包肉", "taobao", true);
 ok(taobao.includes("1:1 正方形"));
 ok(taobao.includes("写出菜名「锅包肉」"));
+ok(meituan.includes("写实的商业美食摄影"), "没传风格图时保持原来的写实摄影风格");
+ok(!meituan.includes("参考设计风格图"));
+
+// 上传参考设计风格图后：沿用风格，但菜必须换成表格里的商品，不能照搬参考图
+const styled = buildProductTablePrompt("老张烧烤", "锅包肉", "meituan", false, true);
+ok(styled.includes("商品名称：锅包肉"));
+ok(styled.includes("参考设计风格图"));
+ok(styled.includes("背景、构图、拍摄角度、光线、色调"));
+ok(styled.includes("不能保留参考图的原菜品和配菜"), "参考图的配菜也不能照搬，产品图要和实物一致");
+ok(styled.includes("不要出现任何文字"));
+ok(!styled.includes("写实的商业美食摄影"), "有风格图时不再强制写实摄影，避免和风格图冲突");
+const styledWithName = buildProductTablePrompt("老张烧烤", "锅包肉", "taobao", true, true);
+ok(styledWithName.includes("1:1 正方形"));
+ok(styledWithName.includes("写出菜名「锅包肉」"));
 
 equal(WORKSPACE_CATALOG.productTable.title, "表格批量生成");
 ok(listWorkspaceNavigation(false).some((item) => item.key === "productTable"));
 
 const hook = read("src/hooks/useProductTableWorkspace.ts");
-ok(hook.includes("product_images: []"));
+ok(hook.includes("product_images: snapshot.styleReference ? [snapshot.styleReference] : []"));
+ok(hook.includes("syncImagesWithOss(styleImages, setStyleImages)"), "风格图应先上传 OSS，所有商品共用同一张");
+const page = read("src/components/ProductTablePage.tsx");
+ok(page.includes("参考设计风格图"));
+ok(page.includes("slot.setStyleImages"));
 ok(hook.includes('asset_kind: "product"'));
 ok(read("src/hooks/generation/useWorkspaceSlots.ts").includes("productTableSlots"));
 ok(read("src/components/WorkspacePages.tsx").includes('workspace.tab === "productTable"'));

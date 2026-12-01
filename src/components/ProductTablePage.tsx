@@ -4,6 +4,7 @@ import { PRODUCT_TABLE_MAX_ITEMS, type ProductTableNameMode } from "../lib/produ
 import BatchDownloadButton from "./BatchDownloadButton";
 import GenerationResultTile from "./GenerationResultTile";
 import { IconImage, IconSparkles } from "./Icons";
+import ImageUpload from "./ImageUpload";
 import PlatformSelect from "./PlatformSelect";
 import ProgressSteps from "./ProgressSteps";
 import "../styles/product-result-panel.css";
@@ -69,6 +70,23 @@ export default function ProductTablePage({ slot, elapsed, submitDisabled }: Prop
                 <option value="without">不带产品名称（纯菜品图）</option>
                 <option value="with">带产品名称</option>
               </select>
+            </div>
+
+            <div className="field">
+              <label className="field__label">参考设计风格图（可选）</label>
+              <ImageUpload
+                images={slot.styleImages}
+                onChange={slot.setStyleImages}
+                maxCount={1}
+                disabled={slot.busy}
+                dropzoneTitle="可选：点击、拖拽或 Ctrl+V 粘贴 1 张参考设计风格图"
+                compressedLabel="风格参考总"
+              />
+              <span className="field__hint">
+                {slot.styleImages.length > 0
+                  ? "表格里所有商品都会沿用这张图的背景、构图、光线和餐具风格，只把菜换成对应商品"
+                  : "不上传就按菜名直接生成；上传后所有产品图统一成这张图的风格"}
+              </span>
             </div>
 
             <div className="field">

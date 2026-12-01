@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { AssetKind, GenerationItem, GenerationLine, Platform } from "../types";
+import type { AssetKind, GenerationItem, GenerationLine, Platform, UploadedImage } from "../types";
+import { syncImagesWithOss } from "../lib/generation/session-state";
 import { getAutoRetryAttempt, runWithAutoRetry } from "../lib/generation-retry";
 import { resolveGenerationSize } from "../lib/generation-size";
 import { resolveGeneratedArchiveUrl } from "../lib/oss-assets";
@@ -33,6 +34,8 @@ interface Snapshot {
   platform: Platform;
   generationLine: GenerationLine;
   nameMode: ProductTableNameMode;
+  /** 参考设计风格图（OSS URL 或 base64），所有商品共用；没有则按菜名纯文字生成 */
+  styleReference?: string;
 }
 
 function idleItem(status: GenerationItem["status"] = "idle"): GenerationItem {
@@ -57,6 +60,7 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ProductTableRow[]>([]);
   const [entries, setEntries] = useState<ProductBatchEntry[]>([]);
+  const [styleImages, setStyleImages] = useState<UploadedImage[]>([]);
 
   const currentPlatform = platform ? getPlatform(platform) : null;
   const busy = hasBusyProductBatchEntries(entries);
@@ -101,6 +105,20 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
     return { shopName: shopName.trim(), platform, generationLine, nameMode };
   }
 
+  // 风格图只上传一次 OSS，所有商品共用；没传风格图返回 undefined，上传失败返回 null
+  async function resolveStyleReference(): Promise<string | undefined | null> {
+    if (styleImages.length === 0) return undefined;
+    try {
+      const [styleImage] = await syncImagesWithOss(styleImages, setStyleImages);
+      const reference = styleImage?.productOssUrl ?? styleImage?.productBase64;
+      if (!reference) throw new Error("参考设计风格图上传状态异常，请重新上传后再试");
+      return reference;
+    } catch (error: unknown) {
+      onToast(error instanceof Error ? error.message : String(error), "error");
+      return null;
+    }
+  }
+
   async function runEntry(entry: ProductBatchEntry, snapshot: Snapshot) {
     const started = Date.now();
     const fileNameStem = `${safeFileName(snapshot.shopName)}-${safeFileName(entry.productName)}`;
@@ -116,10 +134,11 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
                 snapshot.shopName,
                 entry.productName,
                 snapshot.platform,
-                snapshot.nameMode === "with"
+                snapshot.nameMode === "with",
+                Boolean(snapshot.styleReference)
               ),
               size: resolveGenerationSize("product", getPlatform(snapshot.platform), snapshot.generationLine),
-              product_images: [],
+              product_images: snapshot.styleReference ? [snapshot.styleReference] : [],
               api_line: "auto",
             },
             {
@@ -175,11 +194,20 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
       onToast("请先上传美团批量上架表格", "error");
       return;
     }
-    const snapshot = takeSnapshot();
-    if (!snapshot) return;
+    const baseSnapshot = takeSnapshot();
+    if (!baseSnapshot) return;
     const queued = buildEntries(rows, "queued");
     setEntries(queued);
-    onToast(`开始按表格批量生成 ${queued.length} 张产品图，请耐心等待…`, "info");
+    const styleReference = await resolveStyleReference();
+    if (styleReference === null) {
+      setEntries(buildEntries(rows));
+      return;
+    }
+    const snapshot = { ...baseSnapshot, styleReference };
+    onToast(
+      `开始按表格批量生成 ${queued.length} 张产品图${styleReference ? "（统一参考设计风格图）" : ""}，请耐心等待…`,
+      "info"
+    );
     for (const entry of queued) {
       await runEntry(entry, snapshot);
     }
@@ -190,7 +218,9 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
     const entry = entries.find((item) => item.sourceImageId === sourceImageId);
     const snapshot = takeSnapshot();
     if (!entry || !snapshot) return;
-    await runEntry(entry, snapshot);
+    const styleReference = await resolveStyleReference();
+    if (styleReference === null) return;
+    await runEntry(entry, { ...snapshot, styleReference });
   }
 
   async function download(sourceImageId: string) {
@@ -216,6 +246,8 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
     setNameMode,
     fileName,
     entries,
+    styleImages,
+    setStyleImages,
     busy,
     completedCount,
     loadTable,

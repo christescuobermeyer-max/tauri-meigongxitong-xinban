@@ -1,4 +1,4 @@
-// 表格批量生成：读取美团批量上架表格（xlsx）里的商品名称，按菜名纯文字生成产品图（不带参考图）。
+// 表格批量生成：读取美团批量上架表格（xlsx）里的商品名称，按菜名生成产品图；可选 1 张参考设计风格图统一全部产品图的风格。
 import type JSZip from "jszip";
 import type { Platform } from "../types";
 
@@ -55,16 +55,33 @@ export function buildProductTablePrompt(
   shopName: string,
   productName: string,
   platform: Platform,
-  includeProductName: boolean
+  includeProductName: boolean,
+  hasStyleReference = false
 ): string {
   const ratio = platform === "taobao" ? "1:1 正方形" : "4:3 横版";
+  const intro = `请为外卖店铺「${shopName.trim()}」生成一张外卖平台商品主图，${ratio}构图，铺满画面，四角直角，无白边。
+
+商品名称：${productName.trim()}
+请根据商品名称和店铺名称判断这道菜的真实做法和常见样子，画出这道菜本身；商品名称括号里的内容是规格或备注（如串数、份量、做法、品牌），只用来理解份量和做法，不要把品牌画出来。`;
+
+  // 有参考设计风格图时：只借风格，菜必须换成当前商品，避免模型照搬参考图
+  if (hasStyleReference) {
+    const styledNameRule = includeProductName
+      ? `用和参考图一致的字体风格写出菜名「${productName.trim()}」：参考图有标题位置就放在原标题位置，没有就放在画面上方；除菜名外不要出现任何其他文字、数字、价格、品牌、logo、水印，菜名必须准确无错别字。`
+      : "画面中不要出现任何文字、数字、标签、价格、品牌、logo、水印，参考图里原有的文字也要去掉。";
+    return `${intro}
+
+本次附带 1 张参考设计风格图，它只决定画面风格，不是要画的菜：
+1. 沿用参考图的背景、构图、拍摄角度、光线、色调、餐具和道具风格，让这家店的所有产品图看起来是同一套设计；
+2. 参考图里原来的食物（主菜和配菜、点缀食材）必须整体换成「${productName.trim()}」，只画这道菜本身该有的食材，不能保留参考图的原菜品和配菜，也不能直接照搬参考图；
+3. 菜品份量真实、主体清晰锐利、色泽诱人；参考图的餐具装不下这道菜时，换成同风格的合适餐具。
+${styledNameRule}`;
+  }
+
   const nameRule = includeProductName
     ? `画面上方用清晰美观的中文标题写出菜名「${productName.trim()}」，除菜名外不要出现任何其他文字、数字、价格、品牌、logo、水印，菜名必须准确无错别字。`
     : "画面中不要出现任何文字、数字、标签、价格、品牌、logo、水印。";
-  return `请为外卖店铺「${shopName.trim()}」生成一张外卖平台商品主图，${ratio}构图，铺满画面，四角直角，无白边。
-
-商品名称：${productName.trim()}
-请根据商品名称和店铺名称判断这道菜的真实做法和常见样子，画出这道菜本身；商品名称括号里的内容是规格或备注（如串数、份量、做法、品牌），只用来理解份量和做法，不要把品牌画出来。
+  return `${intro}
 
 风格要求：写实的商业美食摄影，菜品居中摆放、占画面约 70%，主体清晰锐利、色泽诱人、有食欲；份量真实，不要夸张；餐具和背景要符合这家店的经营品类与氛围，背景适当虚化，光线明亮温暖。
 ${nameRule}`;
