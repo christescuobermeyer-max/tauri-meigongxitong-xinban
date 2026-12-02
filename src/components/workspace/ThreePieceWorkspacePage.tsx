@@ -60,6 +60,7 @@ export default function ThreePieceWorkspacePage({ slots, elapsed, globalBusy = f
         }
         onBatchDownload={(platform) => tp.handleBatchDownload(platform)}
         canBatchDownload={tp.canBatchDownload}
+        onDownloadShowcase={tp.handleDownloadShowcase}
       />
     </>
   );

@@ -16,6 +16,7 @@ import {
 import { getPlatform } from "../lib/platforms";
 import { saveGeneratedAsset } from "../lib/save-generated-asset";
 import { saveGeneratedAssetsBatch } from "../lib/save-generated-assets-batch";
+import { getShowcaseBatchFile, saveThreePieceShowcase } from "../lib/three-piece-showcase-files";
 import {
   emptyItem,
   isBusyStatus,
@@ -260,19 +261,42 @@ export default function useThreePieceWorkspace(options: Options) {
 
   async function handleBatchDownload(targetPlatform: Platform) {
     const selectedAssetKinds = getSelectedAvatarStorefrontPosterSequence(selectedKinds);
+    const platform = getPlatform(targetPlatform);
+    // 用户 2026-12-02 要求：批量下载时连同高清排版展示图一起保存
+    const showcase = getShowcaseBatchFile({ avatar, storefront, poster }, shopName, platform);
     try {
       const saved = await saveGeneratedAssetsBatch(
         { avatar, storefront, poster },
         shopName,
-        getPlatform(targetPlatform),
-        selectedAssetKinds
+        platform,
+        selectedAssetKinds,
+        showcase
       );
       if (!saved || saved.length === 0) return;
-      const platformLabel = getPlatform(targetPlatform).label;
-      onToast(`已批量保存 ${saved.length} 张${platformLabel}尺寸图片`, "success");
+      onToast(
+        `已批量保存 ${saved.length} 张图片（${platform.label}尺寸${showcase ? " + 排版展示图" : ""}）`,
+        "success"
+      );
     } catch (error: unknown) {
       onToast(
         `批量保存失败：${error instanceof Error ? error.message : String(error)}`,
+        "error"
+      );
+    }
+  }
+
+  async function handleDownloadShowcase(targetPlatform: Platform) {
+    try {
+      const saved = await saveThreePieceShowcase(
+        { avatar, storefront, poster },
+        shopName,
+        getPlatform(targetPlatform)
+      );
+      if (!saved) return;
+      onToast(`排版展示图已保存至：${saved}`, "success");
+    } catch (error: unknown) {
+      onToast(
+        `保存失败：${error instanceof Error ? error.message : String(error)}`,
         "error"
       );
     }
@@ -312,5 +336,6 @@ export default function useThreePieceWorkspace(options: Options) {
     retry,
     handleDownload,
     handleBatchDownload,
+    handleDownloadShowcase,
   };
 }

@@ -110,7 +110,7 @@ export function buildBatchDownloadPlans(
   });
 }
 
-function joinDirectoryAndFileName(directoryPath: string, fileName: string) {
+export function joinDirectoryAndFileName(directoryPath: string, fileName: string) {
   if (directoryPath.endsWith("\\") || directoryPath.endsWith("/")) {
     return `${directoryPath}${fileName}`;
   }

@@ -1,4 +1,4 @@
-import { buildBatchDownloadPlans } from "./generated-asset-files";
+import { buildBatchDownloadPlans, joinDirectoryAndFileName } from "./generated-asset-files";
 import { pickDirectoryPath, resizeAndSaveImage, saveBase64Image } from "./tauri";
 import type { GenerationItem, PlatformSpec } from "../types";
 
@@ -12,7 +12,9 @@ export async function saveGeneratedAssetsBatch(
   },
   shopName: string,
   currentPlatform: PlatformSpec,
-  kinds?: readonly ThreePieceBatchKind[]
+  kinds?: readonly ThreePieceBatchKind[],
+  /** 额外一起保存的文件（三件套排版展示图），原样写入同一文件夹 */
+  extraFile?: { fileName: string; createBase64: () => Promise<string> }
 ): Promise<string[] | null> {
   const directoryPath = await pickDirectoryPath("选择批量下载文件夹");
   if (!directoryPath) return null;
@@ -34,6 +36,13 @@ export async function saveGeneratedAssetsBatch(
           max_bytes: plan.maxBytes,
         });
     savedPaths.push(saved);
+  }
+
+  if (extraFile) {
+    savedPaths.push(await saveBase64Image({
+      base64_data: await extraFile.createBase64(),
+      output_path: joinDirectoryAndFileName(directoryPath, extraFile.fileName),
+    }));
   }
 
   return savedPaths;

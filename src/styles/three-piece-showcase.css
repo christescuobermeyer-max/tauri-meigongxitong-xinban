@@ -1,0 +1,57 @@
+.showcase-dialog {
+  max-width: min(1100px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+}
+
+.showcase-dialog__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.showcase-dialog__body {
+  flex: 1;
+  min-height: 240px;
+  overflow: auto;
+  padding: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--bg-subtle);
+}
+
+.showcase-dialog__image {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 210px);
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.showcase-dialog__status {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.showcase-dialog__status--error {
+  color: var(--danger);
+}
+
+.showcase-dialog__foot {
+  align-items: center;
+}
+
+.showcase-dialog__foot .btn--primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.showcase-dialog__hint {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--fg-faint);
+}

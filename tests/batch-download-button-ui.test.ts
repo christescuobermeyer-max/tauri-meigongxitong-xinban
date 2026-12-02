@@ -35,7 +35,8 @@ equal(detailPageSource.includes('meta={`已完成 ${completedCount}/3`}'), true)
 equal(resultPanelSource.includes("BatchDownloadButton"), true);
 equal(resultPanelSource.includes('label="批量下载美团尺寸"'), true);
 equal(resultPanelSource.includes('label="批量下载淘宝闪购尺寸"'), true);
-equal(resultPanelSource.includes("meta={selectedLabel}"), true);
+equal(resultPanelSource.includes("meta={batchMeta}"), true);
+equal(resultPanelSource.includes("const batchMeta = `${selectedLabel} + 展示图`;"), true);
 
 equal(pictureWallSource.includes("BatchDownloadButton"), true);
 equal(pictureWallSource.includes('label={downloadStatus?.active ? "下载中…" : "批量下载图片墙"}'), true);
