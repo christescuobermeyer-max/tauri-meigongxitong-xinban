@@ -50,6 +50,7 @@
 | `brand_story.system` | 品牌故事文案分析 system prompt |
 | `image_edit` | 修改图片 |
 | `menu.organize` | 菜单文字与截图整理（仅云端） |
+| `product_table.organize_names` | 表格批量生成「输入文字」模式：把粘贴的文字整理成产品名单，返回 JSON（仅云端，网关再程序合并大小份量规格） |
 | `menu.image` | 菜单设计生图（仅云端） |
 
 ## 4. 修改 prompt 流程

@@ -1,7 +1,13 @@
 import { equal, deepEqual, ok, rejects } from "node:assert/strict";
 import JSZip from "jszip";
 import { WORKSPACE_CATALOG, listWorkspaceNavigation } from "../src/lib/workspace-catalog";
-import { buildProductTablePrompt, extractProductRows, parseProductTable } from "../src/lib/product-table";
+import {
+  buildProductTablePrompt,
+  extractProductRows,
+  parseProductTable,
+  PRODUCT_TABLE_MAX_ITEMS,
+  toProductTableRows,
+} from "../src/lib/product-table";
 import { readProjectFile as readFileSync } from "./helpers/source-tree.mjs";
 
 function read(path: string) {
@@ -75,3 +81,24 @@ ok(hook.includes('asset_kind: "product"'));
 ok(read("src/hooks/generation/useWorkspaceSlots.ts").includes("productTableSlots"));
 ok(read("src/components/WorkspacePages.tsx").includes('workspace.tab === "productTable"'));
 ok(read("package.json").includes('"jszip"'));
+
+// 输入文字模式：AI 整理结果再兜底去空、去重、限量，异常字段不进入批量生图
+const organized = toProductTableRows([
+  { name: " 烤羊肉串（10串） ", category: "烧烤" },
+  { name: "可乐", category: 1 },
+  { name: "烤羊肉串（10串）", category: "烧烤" },
+  { name: "" },
+  { name: 3 },
+]);
+deepEqual(organized, [
+  { name: "烤羊肉串（10串）", category: "烧烤" },
+  { name: "可乐", category: "" },
+]);
+equal(toProductTableRows(Array.from({ length: 150 }, (_, i) => ({ name: `菜${i}` }))).length, PRODUCT_TABLE_MAX_ITEMS);
+await rejects(Promise.resolve().then(() => toProductTableRows([])), /没有从文字里识别到/);
+await rejects(Promise.resolve().then(() => toProductTableRows(undefined)), /没有从文字里识别到/);
+ok(hook.includes('"/api/product-names-organize"'), "输入文字模式走云端网关的产品名称整理接口");
+ok(page.includes("AI 整理产品名称"));
+ok(page.includes('slot.source === "text"'));
+const templates = JSON.parse(read("prompt-templates/generation-prompts.json"));
+ok(templates.templates["product_table.organize_names"].includes("{{maxItems}}"));

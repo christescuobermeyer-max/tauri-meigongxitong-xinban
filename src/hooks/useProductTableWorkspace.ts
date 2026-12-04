@@ -16,11 +16,15 @@ import { downloadProductBatchItem, downloadProductBatchItems } from "../lib/prod
 import {
   buildProductTablePrompt,
   parseProductTable,
+  PRODUCT_NAMES_TEXT_LIMIT,
   PRODUCT_TABLE_MAX_ITEMS,
+  toProductTableRows,
+  type OrganizedProductName,
   type ProductTableNameMode,
   type ProductTableRow,
+  type ProductTableSource,
 } from "../lib/product-table";
-import { generateArchivedImageWithLine } from "../lib/tauri";
+import { callBackendGateway, generateArchivedImageWithLine, getBackendGatewayUrl } from "../lib/tauri";
 import { safeFileName } from "../lib/utils";
 
 interface Options {
@@ -61,6 +65,9 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
   const [rows, setRows] = useState<ProductTableRow[]>([]);
   const [entries, setEntries] = useState<ProductBatchEntry[]>([]);
   const [styleImages, setStyleImages] = useState<UploadedImage[]>([]);
+  const [source, setSourceState] = useState<ProductTableSource>("table");
+  const [namesText, setNamesText] = useState("");
+  const [organizing, setOrganizing] = useState(false);
 
   const currentPlatform = platform ? getPlatform(platform) : null;
   const busy = hasBusyProductBatchEntries(entries);
@@ -79,6 +86,48 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
       onToast(`已读取 ${parsed.length} 个商品`, "success");
     } catch (error: unknown) {
       onToast(error instanceof Error ? error.message : String(error), "error");
+    }
+  }
+
+  // 切换名单来源时清空当前名单，避免表格读出的商品和输入框整理的商品混在一起
+  function setSource(next: ProductTableSource) {
+    if (busy || organizing || next === source) return;
+    setSourceState(next);
+    setFileName("");
+    setRows([]);
+    setEntries([]);
+  }
+
+  async function organizeNames() {
+    if (busy || organizing) return;
+    const text = namesText.trim();
+    if (!text) {
+      onToast("请先在输入框里粘贴产品名称", "error");
+      return;
+    }
+    if (text.length > PRODUCT_NAMES_TEXT_LIMIT) {
+      onToast(`产品名称文字最多 ${PRODUCT_NAMES_TEXT_LIMIT} 字，请分批整理`, "error");
+      return;
+    }
+    if (!getBackendGatewayUrl()) {
+      onToast("AI 整理产品名称需要连接云端网关", "error");
+      return;
+    }
+    setOrganizing(true);
+    try {
+      const result = await callBackendGateway<{ items?: OrganizedProductName[] }>(
+        "/api/product-names-organize",
+        { text, shop_name: shopName.trim() },
+        { timeoutMs: 120_000 }
+      );
+      const organized = toProductTableRows(result.items);
+      setRows(organized);
+      setEntries(buildEntries(organized));
+      onToast(`AI 已整理出 ${organized.length} 个产品，请核对名称后再开始生成`, "success");
+    } catch (error: unknown) {
+      onToast(error instanceof Error ? error.message : String(error), "error");
+    } finally {
+      setOrganizing(false);
     }
   }
 
@@ -191,7 +240,7 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
   async function handleGenerate() {
     if (busy) return;
     if (rows.length === 0) {
-      onToast("请先上传美团批量上架表格", "error");
+      onToast(source === "text" ? "请先输入产品名称并点「AI 整理产品名称」" : "请先上传美团批量上架表格", "error");
       return;
     }
     const baseSnapshot = takeSnapshot();
@@ -205,7 +254,7 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
     }
     const snapshot = { ...baseSnapshot, styleReference };
     onToast(
-      `开始按表格批量生成 ${queued.length} 张产品图${styleReference ? "（统一参考设计风格图）" : ""}，请耐心等待…`,
+      `开始${source === "text" ? "按产品名单" : "按表格"}批量生成 ${queued.length} 张产品图${styleReference ? "（统一参考设计风格图）" : ""}，请耐心等待…`,
       "info"
     );
     for (const entry of queued) {
@@ -251,6 +300,12 @@ export default function useProductTableWorkspace({ generationLine, onToast, onRe
     busy,
     completedCount,
     loadTable,
+    source,
+    setSource,
+    namesText,
+    setNamesText,
+    organizing,
+    organizeNames,
     removeRow,
     handleGenerate,
     retry,

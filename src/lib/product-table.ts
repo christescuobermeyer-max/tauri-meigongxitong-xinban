@@ -1,4 +1,5 @@
-// 表格批量生成：读取美团批量上架表格（xlsx）里的商品名称，按菜名生成产品图；可选 1 张参考设计风格图统一全部产品图的风格。
+// 表格批量生成：读取美团批量上架表格（xlsx）里的商品名称，或把输入框里粘贴的文字交给 AI 整理成产品名单，按菜名生成产品图；
+// 可选 1 张参考设计风格图统一全部产品图的风格。
 import type JSZip from "jszip";
 import type { Platform } from "../types";
 
@@ -10,6 +11,32 @@ export interface ProductTableRow {
 }
 
 export type ProductTableNameMode = "with" | "without";
+
+/** 商品名单来源：上传美团批量上架表格，或在输入框粘贴文字由 AI 整理 */
+export type ProductTableSource = "table" | "text";
+
+/** 输入框文字上限，和网关 /api/product-names-organize 的校验一致 */
+export const PRODUCT_NAMES_TEXT_LIMIT = 8000;
+
+export interface OrganizedProductName {
+  name?: unknown;
+  category?: unknown;
+}
+
+// 网关已经校验过，这里再兜一层：去空、去重、最多 PRODUCT_TABLE_MAX_ITEMS 个，避免异常数据进入批量生图。
+export function toProductTableRows(items: OrganizedProductName[] | undefined): ProductTableRow[] {
+  const seen = new Set<string>();
+  const result: ProductTableRow[] = [];
+  for (const item of items ?? []) {
+    const name = typeof item?.name === "string" ? item.name.trim() : "";
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    result.push({ name, category: typeof item.category === "string" ? item.category.trim() : "" });
+    if (result.length === PRODUCT_TABLE_MAX_ITEMS) break;
+  }
+  if (result.length === 0) throw new Error("没有从文字里识别到产品名称，请检查输入内容");
+  return result;
+}
 
 const PREFERRED_SHEET = "菜品录入";
 const NAME_HEADER = "商品名称";

@@ -1,6 +1,11 @@
 import type { ChangeEvent } from "react";
 import type useProductTableWorkspace from "../hooks/useProductTableWorkspace";
-import { PRODUCT_TABLE_MAX_ITEMS, type ProductTableNameMode } from "../lib/product-table";
+import {
+  PRODUCT_NAMES_TEXT_LIMIT,
+  PRODUCT_TABLE_MAX_ITEMS,
+  type ProductTableNameMode,
+  type ProductTableSource,
+} from "../lib/product-table";
 import BatchDownloadButton from "./BatchDownloadButton";
 import GenerationResultTile from "./GenerationResultTile";
 import { IconImage, IconSparkles } from "./Icons";
@@ -17,8 +22,31 @@ interface Props {
 
 export default function ProductTablePage({ slot, elapsed, submitDisabled }: Props) {
   const platformSpec = slot.currentPlatform;
-  const canSubmit = Boolean(slot.platform) && slot.shopName.trim().length > 0 && slot.entries.length > 0 && !submitDisabled;
+  const canSubmit =
+    Boolean(slot.platform) && slot.shopName.trim().length > 0 && slot.entries.length > 0 && !slot.organizing && !submitDisabled;
+  const isText = slot.source === "text";
   const exportSize = platformSpec ? `${platformSpec.product.export.w}×${platformSpec.product.export.h}` : "请选择平台";
+
+  const chipList =
+    slot.entries.length > 0 ? (
+      <div className="product-name-list">
+        {slot.entries.map((entry) => (
+          <span className="product-name-chip" key={entry.sourceImageId}>
+            {entry.productName}
+            {!slot.busy && (
+              <button
+                type="button"
+                className="product-name-chip__remove"
+                aria-label={`去掉 ${entry.productName}`}
+                onClick={() => slot.removeRow(entry.sourceImageId)}
+              >
+                ×
+              </button>
+            )}
+          </span>
+        ))}
+      </div>
+    ) : null;
 
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -33,7 +61,7 @@ export default function ProductTablePage({ slot, elapsed, submitDisabled }: Prop
           <div className="card__header">
             <div className="card__heading">
               <div className="card__title">表格批量生成</div>
-              <span className="card__hint">上传美团批量上架表格，按商品名称一键生成全部产品图，最多 {PRODUCT_TABLE_MAX_ITEMS} 个</span>
+              <span className="card__hint">上传美团批量上架表格或直接输入产品名称，按名称一键生成全部产品图，最多 {PRODUCT_TABLE_MAX_ITEMS} 个</span>
             </div>
           </div>
 
@@ -90,33 +118,67 @@ export default function ProductTablePage({ slot, elapsed, submitDisabled }: Prop
             </div>
 
             <div className="field">
-              <label className="field__label">批量上架表格</label>
-              <input className="input" type="file" accept=".xlsx" disabled={slot.busy} onChange={handleFile} />
-              <span className="field__hint">
-                {slot.fileName
-                  ? `已读取「${slot.fileName}」：${slot.entries.length} 个商品，点商品名后的 × 可去掉不需要生成的商品`
-                  : "支持美团后台导出的批量上架 .xlsx 表格，会读取「商品名称」列，多规格商品只生成一张"}
-              </span>
-              {slot.entries.length > 0 && (
-                <div className="product-name-list">
-                  {slot.entries.map((entry) => (
-                    <span className="product-name-chip" key={entry.sourceImageId}>
-                      {entry.productName}
-                      {!slot.busy && (
-                        <button
-                          type="button"
-                          className="product-name-chip__remove"
-                          aria-label={`去掉 ${entry.productName}`}
-                          onClick={() => slot.removeRow(entry.sourceImageId)}
-                        >
-                          ×
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <label className="field__label">商品来源</label>
+              <div className="segmented" role="radiogroup" aria-label="商品来源">
+                {([
+                  { value: "table", label: "上传表格" },
+                  { value: "text", label: "输入文字" },
+                ] as Array<{ value: ProductTableSource; label: string }>).map((option) => (
+                  <button
+                    key={option.value}
+                    className="segmented__item"
+                    type="button"
+                    data-active={slot.source === option.value}
+                    disabled={slot.busy || slot.organizing}
+                    onClick={() => slot.setSource(option.value)}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {isText ? (
+              <div className="field">
+                <label className="field__label">产品名称</label>
+                <textarea
+                  className="input"
+                  rows={7}
+                  maxLength={PRODUCT_NAMES_TEXT_LIMIT}
+                  placeholder={"把产品名称粘贴进来，格式随意，例如：\n招牌烤羊肉串10串 25元、烤鸡翅 3串\n1.酸辣土豆丝 2.拍黄瓜\n饮料：可乐 雪碧"}
+                  value={slot.namesText}
+                  disabled={slot.busy || slot.organizing}
+                  onChange={(event) => slot.setNamesText(event.target.value)}
+                />
+                <button
+                  className="btn btn--block"
+                  type="button"
+                  style={{ marginTop: 8 }}
+                  disabled={slot.busy || slot.organizing || !slot.namesText.trim()}
+                  onClick={() => void slot.organizeNames()}
+                >
+                  <IconSparkles style={{ width: 14, height: 14 }} />
+                  {slot.organizing ? "AI 整理中…" : slot.entries.length > 0 ? "重新整理产品名称" : "AI 整理产品名称"}
+                </button>
+                <span className="field__hint">
+                  {slot.entries.length > 0
+                    ? `已整理出 ${slot.entries.length} 个产品，请逐个核对名称，点 × 可去掉不需要生成的产品`
+                    : "AI 会去掉价格、序号、促销词，规格放进括号保留，重复的只留一个；整理后可核对再生成"}
+                </span>
+                {chipList}
+              </div>
+            ) : (
+              <div className="field">
+                <label className="field__label">批量上架表格</label>
+                <input className="input" type="file" accept=".xlsx" disabled={slot.busy} onChange={handleFile} />
+                <span className="field__hint">
+                  {slot.fileName
+                    ? `已读取「${slot.fileName}」：${slot.entries.length} 个商品，点商品名后的 × 可去掉不需要生成的商品`
+                    : "支持美团后台导出的批量上架 .xlsx 表格，会读取「商品名称」列，多规格商品只生成一张"}
+                </span>
+                {chipList}
+              </div>
+            )}
 
             <div style={{ marginTop: 18 }}>
               <button className="btn btn--primary btn--block btn--lg" disabled={!canSubmit} onClick={slot.handleGenerate}>
@@ -155,7 +217,7 @@ export default function ProductTablePage({ slot, elapsed, submitDisabled }: Prop
             <div className="result__body">
               <div className="result__placeholder">
                 <IconImage style={{ width: 22, height: 22, color: "var(--fg-faint)" }} />
-                <strong>上传美团批量上架表格后，即可按商品名称批量生成产品图</strong>
+                <strong>{isText ? "输入产品名称并由 AI 整理后，即可批量生成产品图" : "上传美团批量上架表格后，即可按商品名称批量生成产品图"}</strong>
                 <span>不需要产品实拍图，系统按菜名直接生成</span>
               </div>
             </div>

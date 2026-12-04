@@ -61,6 +61,15 @@ pub(crate) async fn menu_organize(
     menu_design::organize(req).await.map(Json).map_err(GatewayError::bad_gateway)
 }
 
+pub(crate) async fn product_names_organize(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<product_names::ProductNamesOrganizeRequest>,
+) -> Result<Json<product_names::ProductNamesOrganizeResponse>, GatewayError> {
+    let _user_id = verify_access_token(&state, &headers).await?;
+    product_names::organize(req).await.map(Json).map_err(GatewayError::bad_gateway)
+}
+
 pub(crate) async fn data_analysis_extract(
     State(state): State<AppState>,
     headers: HeaderMap,
