@@ -80,10 +80,16 @@ ok(queue.includes("acquire_auto_for_user_excluding"), "服务端队列应允许�
 ok(gateway.includes("GENERATE_IMAGE_MAX_ATTEMPTS"), "网关 generate_image 必须有重试上限常量");
 ok(gateway.includes("tried_lines"), "网关 generate_image 重试时必须跟踪已试过的线路集合");
 ok(
-  gateway.includes('const ZIKL_SHARED_LINES: [&str; 2] = ["line2", "line3"]') &&
-    gateway.includes("exclude_shared_zikl_lines") &&
-    gateway.includes("excluded shared Zikl lines line2,line3"),
-  "线路2/3任一失败后应整体排除共享 Zikl 两线路，不得相互重试"
+  gateway.includes("GENERATE_IMAGE_RETRY_BUDGET: Duration = Duration::from_secs(360)") && !gateway.includes("because upstream result is ambiguous"),
+  "员工没拿到图就换服务商重试（含可能已扣费的失败），只受 6 次和 360 秒预算限制"
+);
+ok(
+  gateway.includes('&["line2", "line3"],  // Zikl') &&
+    gateway.includes('&["line4", "line6"],  // 漫小白 manxiaobai') &&
+    gateway.includes('&["line7", "line8"],  // novaeworld') &&
+    gateway.includes('&["line9", "line10"], // tk1688') &&
+    gateway.includes("exclude_same_provider_lines(&mut tried_lines, line)"),
+  "同一服务商的线路（2/3、4/6、7/8、9/10）任一失败后应整组排除，重试必须换其他服务商"
 );
 
 // 前端约束：

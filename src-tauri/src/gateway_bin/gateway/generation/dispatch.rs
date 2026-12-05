@@ -1,30 +1,9 @@
 use super::*;
 
 pub(crate) const GENERATE_IMAGE_MAX_ATTEMPTS: usize = 6;
-pub(crate) const ZIKL_SHARED_LINES: [&str; 2] = ["line2", "line3"];
-
-pub(crate) fn exclude_shared_zikl_lines(tried_lines: &mut HashSet<String>, line: ImageApiLine) -> bool {
-    if !matches!(
-        line,
-        ImageApiLine::Line2 | ImageApiLine::Line3
-    ) {
-        return false;
-    }
-
-    for shared_line in ZIKL_SHARED_LINES {
-        tried_lines.insert(shared_line.to_string());
-    }
-    true
-}
-
-/// 失败后是否停止换线。结果不确定的错误（可能已扣费）停止，避免重复提交；
-/// 但上游明确返回"没有该模型的可用渠道"时请求未被处理，即使是 503 也可安全换线。
-pub(crate) fn should_stop_retries_after_failure(error: &str) -> bool {
-    let lower = error.to_ascii_lowercase();
-    let model_unavailable =
-        lower.contains("model_not_found") || lower.contains("no available channel");
-    http_client::is_ambiguous_upstream_error(error) && !model_unavailable
-}
+/// 从请求开始算，超过这个时间就不再换线。员工端等网关最多 600 秒，
+/// 留出一次正常出图（中位约 40 秒、慢的 150 秒左右）的余量。
+pub(crate) const GENERATE_IMAGE_RETRY_BUDGET: Duration = Duration::from_secs(360);
 
 pub(crate) async fn generate_image(
     State(state): State<AppState>,
@@ -63,8 +42,17 @@ async fn generate_image_work(
     let mut tried_lines: HashSet<String> = HashSet::new();
     let mut last_error: Option<String> = None;
     let mut last_line: Option<String> = None;
+    let request_started = Instant::now();
 
     for attempt in 0..GENERATE_IMAGE_MAX_ATTEMPTS {
+        if attempt > 0 && request_started.elapsed() >= GENERATE_IMAGE_RETRY_BUDGET {
+            eprintln!(
+                "[gateway] stop retries request_id={} because {}s retry budget is used up",
+                request_id,
+                GENERATE_IMAGE_RETRY_BUDGET.as_secs()
+            );
+            break;
+        }
         let permit =
             match acquire_generation_permit(&state, &original_size, &user_id, &tried_lines).await {
                 Ok(p) => p,
@@ -204,14 +192,14 @@ async fn generate_image_work(
                 }));
             }
             Err(err) => {
-                let ambiguous = should_stop_retries_after_failure(&err);
+                let maybe_charged = failure_may_have_been_charged(&err);
                 eprintln!(
-                    "[gateway] generate_image attempt {}/{} failed request_id={} on {} ambiguous={}: {}",
+                    "[gateway] generate_image attempt {}/{} failed request_id={} on {} maybe_charged={}: {}",
                     attempt + 1,
                     GENERATE_IMAGE_MAX_ATTEMPTS,
                     request_id,
                     line.as_str(),
-                    ambiguous,
+                    maybe_charged,
                     err
                 );
                 if is_quota_exhausted_error(&err) {
@@ -225,22 +213,17 @@ async fn generate_image_work(
                         paused.line, err
                     );
                 }
-                if exclude_shared_zikl_lines(&mut tried_lines, line) {
+                if let Some(group) = exclude_same_provider_lines(&mut tried_lines, line) {
                     eprintln!(
-                        "[gateway] excluded shared Zikl lines line2,line3 after {} failure",
+                        "[gateway] excluded same-provider lines {} after {} failure",
+                        group.join(","),
                         line.as_str()
                     );
                 }
                 last_error = Some(err);
                 // permit 在这里 drop，释放 slot；下一次循环会重新 acquire 排除已试过的线路。
-                // 线路2/3共用一个 Zikl 上游，任一条失败后本次请求整体排除两条。
-                if ambiguous {
-                    eprintln!(
-                        "[gateway] stop retries request_id={} because upstream result is ambiguous",
-                        request_id
-                    );
-                    break;
-                }
+                // 同一服务商的线路整组排除（见 PROVIDER_LINE_GROUPS），下一次只会换到其他服务商。
+                // 可能已扣费的失败也继续换线（用户要求员工端必须拿到图），只受次数和时间预算限制。
                 continue;
             }
         }

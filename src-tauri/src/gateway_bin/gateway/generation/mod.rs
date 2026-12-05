@@ -6,6 +6,9 @@ pub(crate) use lifecycle::*;
 mod dispatch;
 pub(crate) use dispatch::*;
 
+mod retry_policy;
+pub(crate) use retry_policy::*;
+
 mod delivery;
 pub(crate) use delivery::*;
 
