@@ -16,6 +16,8 @@ pub struct ApiPayload<'a> {
     image: Option<&'a [String]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     reference_images: Option<&'a [String]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    response_format: Option<&'static str>,
 }
 
 pub fn build_json_payload<'a>(
@@ -37,5 +39,6 @@ pub fn build_json_payload<'a>(
         format: provider.format,
         image,
         reference_images,
+        response_format: provider.json_response_format,
     }
 }

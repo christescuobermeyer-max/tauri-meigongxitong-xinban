@@ -128,6 +128,8 @@ pub struct ImageProvider {
     pub quality: Option<&'static str>,
     pub format: Option<&'static str>,
     pub reference_image_json_field: ReferenceImageJsonField,
+    /// JSON 文生图请求里的 response_format；tk1688 默认只回 url，要 base64 必须显式传 b64_json。
+    pub json_response_format: Option<&'static str>,
 }
 
 pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
@@ -143,6 +145,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: Some("low"),
             format: Some("png"),
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: None,
         },
         ImageApiLine::Line3 => ImageProvider {
             api_url: LINE3_API_URL,
@@ -154,6 +157,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: Some("low"),
             format: Some("png"),
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: None,
         },
         ImageApiLine::Line4 => ImageProvider {
             api_url: LINE4_API_URL,
@@ -165,6 +169,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: Some("high"),
             format: Some("png"),
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: None,
         },
         ImageApiLine::Line5 => ImageProvider {
             api_url: LINE5_API_URL,
@@ -176,6 +181,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: None,
             format: None,
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: None,
         },
         ImageApiLine::Line6 => ImageProvider {
             api_url: LINE6_API_URL,
@@ -187,6 +193,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: Some("high"),
             format: Some("png"),
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: None,
         },
         ImageApiLine::Line7 => ImageProvider {
             api_url: LINE7_API_URL,
@@ -198,6 +205,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: None,
             format: None,
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: None,
         },
         ImageApiLine::Line8 => ImageProvider {
             api_url: LINE7_API_URL,
@@ -209,6 +217,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: None,
             format: None,
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: None,
         },
         ImageApiLine::Line9 => ImageProvider {
             api_url: LINE9_API_URL,
@@ -220,6 +229,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: None,
             format: None,
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: Some("b64_json"),
         },
         ImageApiLine::Line10 => ImageProvider {
             api_url: LINE9_API_URL,
@@ -231,6 +241,7 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             quality: None,
             format: None,
             reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: Some("b64_json"),
         },
     }
 }
@@ -380,6 +391,9 @@ mod tests {
         assert_eq!(provider.model, "gpt-image-2.6");
         assert_eq!(provider.api_key_env_keys, &["IMAGE_2_LINE9_API_KEY"]);
         assert_eq!(ImageApiLine::from_str("line9"), Some(ImageApiLine::Line9));
+        assert_eq!(provider.json_response_format, Some("b64_json"));
+        assert_eq!(resolve_image_provider(ImageApiLine::Line10).json_response_format, Some("b64_json"));
+        assert_eq!(resolve_image_provider(ImageApiLine::Line7).json_response_format, None);
     }
 
     #[test]

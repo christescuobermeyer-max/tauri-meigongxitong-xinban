@@ -21,6 +21,7 @@ pub async fn download_image_if_url(
         return Ok(value);
     }
 
+    let value = rewrite_tk1688_store_url(&value).unwrap_or(value);
     let mut last_error: Option<String> = None;
     for attempt in 0..DOWNLOAD_ATTEMPTS {
         match fetch_image_bytes_once(client, &value, error_label).await {
@@ -39,6 +40,17 @@ pub async fn download_image_if_url(
         }
     }
     Err(format!("上游任务已提交，结果下载失败：{}", last_error.unwrap_or_else(|| format!("{error_label}：unknown"))))
+}
+
+/// tk1688（线路9/10）返回的图片链接是 api.tk1688.com/api/images/store/...，
+/// 但这个子域名对该路径回 404，同一路径只有主域名 tk1688.com 能下载（2026-12-05 实测）。
+fn rewrite_tk1688_store_url(value: &str) -> Option<String> {
+    let mut url = Url::parse(value).ok()?;
+    if url.host_str() != Some("api.tk1688.com") || !url.path().starts_with("/api/images/store/") {
+        return None;
+    }
+    url.set_host(Some("tk1688.com")).ok()?;
+    Some(url.to_string())
 }
 
 async fn fetch_image_bytes_once(
@@ -83,5 +95,20 @@ fn summarize_reference_url(value: &str) -> String {
             )
         }
         Err(_) => "invalid_url".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tk1688_url_tests {
+    use super::rewrite_tk1688_store_url;
+
+    #[test]
+    fn rewrites_tk1688_api_store_url_to_main_domain() {
+        assert_eq!(
+            rewrite_tk1688_store_url("https://api.tk1688.com/api/images/store/1796451908-54da94109af4552e.png").as_deref(),
+            Some("https://tk1688.com/api/images/store/1796451908-54da94109af4552e.png")
+        );
+        assert_eq!(rewrite_tk1688_store_url("https://api.tk1688.com/v1/images/edits"), None);
+        assert_eq!(rewrite_tk1688_store_url("https://oss.example.com/api/images/store/a.png"), None);
     }
 }
