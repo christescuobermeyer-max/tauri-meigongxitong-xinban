@@ -49,7 +49,7 @@ pub fn generation_size_for_line<'a>(line: &str, size: &'a str) -> Option<Cow<'a,
             "2:3" => Cow::Borrowed("1024x1536"),
             other => Cow::Borrowed(other),
         },
-        "line7" | "line8" => match size {
+        "line7" | "line8" | "line9" => match size {
             "1:1" => Cow::Borrowed("1024x1024"),
             "21:9" | "1792x768" => Cow::Borrowed("1792x768"),
             "16:9" | "4:3" | "3:2" | "auto" => Cow::Borrowed("1536x1024"),
@@ -96,7 +96,7 @@ fn supports_provider_size(line: &str, size: &str) -> bool {
             size,
             "1024x1024" | "1024x1536" | "1536x1024" | "21:9" | "3:4"
         ),
-        "line7" | "line8" => matches!(size, "1024x1024" | "1024x1536" | "1536x1024" | "1792x768"),
+        "line7" | "line8" | "line9" => matches!(size, "1024x1024" | "1024x1536" | "1536x1024" | "1792x768"),
         _ => false,
     }
 }

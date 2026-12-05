@@ -46,6 +46,12 @@ const LINE7_API_KEY_ENV_KEYS: [&str; 2] = ["NOVA_IMAGE_2_API_KEY", "IMAGE_2_LINE
 // line8 = 与 line7 同一个 novaeworld 域名和模型，只是换了一个独立的 API Key（2026-12-05 新增）。
 const LINE8_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE8_API_KEY"];
 
+// line9 = tk1688（2026-12-05 新增），OpenAI 兼容：文生图走 generations，带参考图走 multipart edits（只返回 url）。
+const LINE9_API_URL: &str = "https://api.tk1688.com/v1/images/generations";
+const LINE9_EDIT_API_URL: &str = "https://api.tk1688.com/v1/images/edits";
+const LINE9_MODEL: &str = "gpt-image-2.6";
+const LINE9_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE9_API_KEY"];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub enum ImageApiLine {
     #[serde(rename = "auto")]
@@ -64,6 +70,8 @@ pub enum ImageApiLine {
     Line7,
     #[serde(rename = "line8")]
     Line8,
+    #[serde(rename = "line9")]
+    Line9,
 }
 
 impl Default for ImageApiLine {
@@ -83,6 +91,7 @@ impl ImageApiLine {
             ImageApiLine::Line6 => "line6",
             ImageApiLine::Line7 => "line7",
             ImageApiLine::Line8 => "line8",
+            ImageApiLine::Line9 => "line9",
         }
     }
 
@@ -96,6 +105,7 @@ impl ImageApiLine {
             "line6" => Some(ImageApiLine::Line6),
             "line7" => Some(ImageApiLine::Line7),
             "line8" => Some(ImageApiLine::Line8),
+            "line9" => Some(ImageApiLine::Line9),
             _ => None,
         }
     }
@@ -189,6 +199,17 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             log_label: "image-2:line8-novaeworld",
             user_label: "线路8 novaeworld",
             api_key_env_keys: &LINE8_API_KEY_ENV_KEYS,
+            quality: None,
+            format: None,
+            reference_image_json_field: ReferenceImageJsonField::Image,
+        },
+        ImageApiLine::Line9 => ImageProvider {
+            api_url: LINE9_API_URL,
+            edit_api_url: Some(LINE9_EDIT_API_URL),
+            model: LINE9_MODEL,
+            log_label: "image-2:line9-tk1688",
+            user_label: "线路9 tk1688",
+            api_key_env_keys: &LINE9_API_KEY_ENV_KEYS,
             quality: None,
             format: None,
             reference_image_json_field: ReferenceImageJsonField::Image,
@@ -330,5 +351,16 @@ mod tests {
         assert_eq!(line8.api_key_env_keys, &["IMAGE_2_LINE8_API_KEY"]);
         assert_eq!(ImageApiLine::from_str("line8"), Some(ImageApiLine::Line8));
         assert_eq!(ImageApiLine::Line8.as_str(), "line8");
+    }
+
+    #[test]
+    fn line9_uses_tk1688_provider() {
+        let provider = resolve_image_provider(ImageApiLine::Line9);
+
+        assert_eq!(provider.api_url, "https://api.tk1688.com/v1/images/generations");
+        assert_eq!(provider.edit_api_url, Some("https://api.tk1688.com/v1/images/edits"));
+        assert_eq!(provider.model, "gpt-image-2.6");
+        assert_eq!(provider.api_key_env_keys, &["IMAGE_2_LINE9_API_KEY"]);
+        assert_eq!(ImageApiLine::from_str("line9"), Some(ImageApiLine::Line9));
     }
 }

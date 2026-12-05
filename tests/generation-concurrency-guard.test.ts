@@ -58,6 +58,7 @@ ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE5_LIMIT", 8)'), "lin
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE6_LIMIT", 8)'), "line6 (manxiaobai) 默认上限应为 8");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE7_LIMIT", 6)'), "line7 (novaeworld) 默认上限应为 6");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE8_LIMIT", 8)'), "line8 (novaeworld 第二个 Key) 默认上限应为 8");
+ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE9_LIMIT", 6)'), "line9 (tk1688) 默认上限应为 6");
 
 // 限流器单测覆盖：全局/线路/释放/排除
 ok(limiter.includes("release_frees_capacity_for_next_request"), "限流器应覆盖释放容量");

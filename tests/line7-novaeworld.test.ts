@@ -46,7 +46,7 @@ ok(
 );
 ok(
   apiSource.includes("generate_novaeworld_edit_image") &&
-    apiSource.includes("matches!(req.api_line, ImageApiLine::Line7 | ImageApiLine::Line8)") &&
+    apiSource.includes("matches!(req.api_line, ImageApiLine::Line7 | ImageApiLine::Line8 | ImageApiLine::Line9)") &&
     apiSource.includes("!req.product_images.is_empty()"),
   "线路7存在参考图时应走 novaeworld multipart 图片编辑分支，避免 generations 接口忽略参考图",
 );
@@ -104,7 +104,7 @@ ok(
   "后端线路7余额应读取 novaeworld subscription 与 usage billing 接口",
 );
 ok(
-  apiKeyBillingSource.includes('matches!(line, "line2" | "line3" | "line4" | "line6" | "line7" | "line8")'),
+  apiKeyBillingSource.includes('matches!(line, "line2" | "line3" | "line4" | "line6" | "line7" | "line8" | "line9")'),
   "API Key billing 支持列表应包含 line3、line4 和 line7",
 );
 ok(!backendBalanceSource.includes("otuapi"), "后端余额配置不应残留 otuapi");
