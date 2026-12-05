@@ -129,6 +129,15 @@ pub(super) fn is_removable_preview_file(path: &std::path::Path, cache_dir: &std:
     }
 }
 
+// 编辑区预览用的缓存视频还在、且确实是软件在缓存目录里生成的，就可以直接当导出源
+pub(super) fn is_existing_preview_cache_file(app: &AppHandle, path: &str) -> bool {
+    let path = PathBuf::from(path);
+    let Some(cache_dir) = read_cache_config(app) else {
+        return false;
+    };
+    path.is_file() && is_removable_preview_file(&path, std::path::Path::new(&cache_dir))
+}
+
 // 删除原始缓存视频；失败只记日志，不影响已经保存好的剪辑视频
 pub(super) fn remove_preview_cache_file(app: &AppHandle, path: &str) {
     let path = PathBuf::from(path);

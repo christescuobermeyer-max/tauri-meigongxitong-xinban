@@ -71,6 +71,19 @@ pub(super) fn ensure_mp4_file_name(file_name: &str) -> String {
     }
 }
 
+/// 导出文件名带上平台后缀（如「酸菜鱼-美团.mp4」「酸菜鱼-淘宝闪购.mp4」），
+/// 同一视频连续导出不同尺寸时不会互相覆盖。名字里已经带了这个后缀就不重复加。
+pub(super) fn export_file_name_for(file_name: &str, spec: VideoExportSpec) -> String {
+    let mp4_name = ensure_mp4_file_name(file_name);
+    let stem = &mp4_name[..mp4_name.len() - 4];
+    let suffix = spec.label.trim_end_matches("视频店招");
+    if stem.ends_with(suffix) {
+        mp4_name
+    } else {
+        format!("{stem}-{suffix}.mp4")
+    }
+}
+
 pub(super) fn make_even_dimension(value: i32) -> i32 {
     let even = if value % 2 == 0 { value } else { value - 1 };
     even.max(2)

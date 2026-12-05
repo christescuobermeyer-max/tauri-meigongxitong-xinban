@@ -37,7 +37,7 @@ pub async fn process_video(
     let export_dir = resolve_export_dir(&app)?;
 
     // 生成安全的文件名
-    let safe_name = ensure_mp4_file_name(&file_name);
+    let safe_name = export_file_name_for(&file_name, spec);
 
     let save_path = export_dir.join(&safe_name);
     println!("📁 [process_video] 保存路径: {:?}", save_path);
@@ -46,7 +46,16 @@ pub async fn process_video(
     let ffmpeg_path = get_ffmpeg_path(&app)?;
     println!("🔧 [process_video] FFmpeg路径: {:?}", ffmpeg_path);
 
-    let input_path = download_video(video_url, platform, headers, app.clone()).await?;
+    // 解析时下载的预览视频还在就直接用，同一视频可以连续导出美团、饿了么等多个尺寸，
+    // 不用每次重新下载；预览视频由前端在重置、换视频或离开页面时删除。
+    let reusable_preview = preview_path
+        .as_deref()
+        .filter(|path| is_existing_preview_cache_file(&app, path))
+        .map(str::to_string);
+    let (input_path, downloaded_for_export) = match reusable_preview {
+        Some(path) => (path, false),
+        None => (download_video(video_url, platform, headers, app.clone()).await?, true),
+    };
 
     let export_result = run_ffmpeg_export(
         &ffmpeg_path,
@@ -56,14 +65,11 @@ pub async fn process_video(
         spec,
         include_audio,
     );
-    // 本次导出重新下载的原始视频只用这一次，成功或失败都删除
-    remove_preview_cache_file(&app, &input_path);
-    export_result?;
-
-    // 剪辑视频已保存，删除编辑区预览用的原始视频
-    if let Some(preview_path) = preview_path.as_deref() {
-        remove_preview_cache_file(&app, preview_path);
+    // 本次导出临时重新下载的原始视频只用这一次，成功或失败都删除
+    if downloaded_for_export {
+        remove_preview_cache_file(&app, &input_path);
     }
+    export_result?;
 
     println!("✅ [process_video] 处理完成: {:?}", save_path);
 
@@ -79,7 +85,6 @@ pub async fn process_local_video(
     file_name: String,
     export_target: Option<String>,
     include_audio: Option<bool>,
-    preview_path: Option<String>,
     app: AppHandle,
 ) -> Result<String, String> {
     println!("🎬 [process_local_video] 开始处理本地视频");
@@ -116,7 +121,7 @@ pub async fn process_local_video(
     let export_dir = resolve_export_dir(&app)?;
 
     // 生成安全的文件名
-    let safe_name = ensure_mp4_file_name(&file_name);
+    let safe_name = export_file_name_for(&file_name, spec);
 
     let save_path = export_dir.join(&safe_name);
     println!("📁 [process_local_video] 保存路径: {:?}", save_path);
@@ -134,10 +139,7 @@ pub async fn process_local_video(
         include_audio,
     )?;
 
-    // 只删除预览转码出来的缓存视频，用户自己选的本地原视频不动
-    if let Some(preview_path) = preview_path.as_deref() {
-        remove_preview_cache_file(&app, preview_path);
-    }
+    // 预览转码出的缓存视频保留到前端重置 / 换视频 / 离开页面，方便继续导出其他尺寸
 
     println!("✅ [process_local_video] 处理完成: {:?}", save_path);
 

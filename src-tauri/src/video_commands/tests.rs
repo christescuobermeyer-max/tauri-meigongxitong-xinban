@@ -81,3 +81,13 @@ fn only_preview_videos_inside_cache_dir_are_removable() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn export_file_name_has_platform_suffix_so_sizes_do_not_overwrite() {
+    let meituan = resolve_export_spec("meituan").unwrap();
+    let taobao = resolve_export_spec("taobaoFlash").unwrap();
+    assert_eq!(export_file_name_for("酸菜鱼", meituan), "酸菜鱼-美团.mp4");
+    assert_eq!(export_file_name_for("酸菜鱼.mp4", taobao), "酸菜鱼-淘宝闪购.mp4");
+    assert_eq!(export_file_name_for("酸菜鱼-美团", meituan), "酸菜鱼-美团.mp4");
+    assert_eq!(export_file_name_for("", meituan), "店招视频-美团.mp4");
+}

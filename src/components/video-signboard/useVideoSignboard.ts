@@ -1,6 +1,6 @@
 import { useVideoExportPath } from "./useVideoExportPath";
 import { extractCategoryFromShareText, detectPlatform, getFileStem, getErrorMessage, extractFolderPath } from "./helpers";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parseDouyinVideo } from "../../lib/tauri";
 import type { CropArea, TimeRange, VideoPlatform, VideoExportTarget, VideoInfo, VideoSource } from "./types";
 
@@ -15,8 +15,10 @@ export function useVideoSignboard({ onToast }: Options) {
   const [inputUrl, setInputUrl] = useState("");
   const [videoSource, setVideoSource] = useState<VideoSource | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
-  // 编辑区预览用的原始视频（软件下载或转码出的缓存文件），导出成功后由 Rust 端删除
+  // 编辑区预览用的原始视频（软件下载或转码出的缓存文件）。导出后保留，方便继续导出其他尺寸；
+  // 重置、换视频或离开页面时才删除。
   const [previewFilePath, setPreviewFilePath] = useState("");
+  const previewFilePathRef = useRef("");
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [processingTarget, setProcessingTarget] = useState<VideoExportTarget | null>(null);
@@ -28,6 +30,16 @@ export function useVideoSignboard({ onToast }: Options) {
   const [customFileName, setCustomFileName] = useState("");
   const [includeAudio, setIncludeAudio] = useState(false);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  // 离开页面时删除还在用的预览缓存视频
+  useEffect(() => () => discardPreview(previewFilePathRef.current), []);
+
+  function replacePreviewFile(nextPath: string) {
+    const previous = previewFilePathRef.current;
+    if (previous && previous !== nextPath) discardPreview(previous);
+    previewFilePathRef.current = nextPath;
+    setPreviewFilePath(nextPath);
+  }
 
   async function handleParse() {
     if (!inputUrl.trim()) {
@@ -62,7 +74,7 @@ export function useVideoSignboard({ onToast }: Options) {
       setCategory(extractedCategory);
       setCustomFileName(extractedCategory);
       setPreviewUrl(convertFileSrc(localPath));
-      setPreviewFilePath(localPath);
+      replacePreviewFile(localPath);
       onToast("视频解析成功", "success");
     } catch (err) {
       const message = getErrorMessage(err, "解析失败");
@@ -96,7 +108,7 @@ export function useVideoSignboard({ onToast }: Options) {
       setCustomFileName(stem);
       setVideoSource({ type: "local", filePath, displayName: stem });
       setPreviewUrl(convertFileSrc(previewPath));
-      setPreviewFilePath(previewPath);
+      replacePreviewFile(previewPath);
       onToast("本地视频已加载", "success");
     } catch (err) {
       const message = getErrorMessage(err, "选择本地视频失败");
@@ -145,6 +157,7 @@ export function useVideoSignboard({ onToast }: Options) {
               crop,
               exportTarget,
               includeAudio,
+              // 直接用解析时下载好的视频导出，不再重新下载
               previewPath: previewFilePath || undefined,
             })
           : await invoke<string>("process_local_video", {
@@ -153,15 +166,14 @@ export function useVideoSignboard({ onToast }: Options) {
               crop,
               exportTarget,
               includeAudio,
-              previewPath: previewFilePath || undefined,
             });
 
       setProgress(100);
       const folderPath = extractFolderPath(outputPath);
       if (folderPath) setExportPath(folderPath);
       setRefreshTrigger((prev) => prev + 1);
-      onToast(`视频处理完成：${outputPath}`, "success");
-      clearEditor();
+      // 编辑区保留：同一段视频、同样的裁剪和时间范围，可以接着导出其他平台尺寸
+      onToast(`视频处理完成：${outputPath}，可继续导出其他尺寸`, "success");
     } catch (err) {
       const message = getErrorMessage(err, "未知错误");
       onToast(`处理失败：${message}`, "error");
@@ -196,7 +208,7 @@ export function useVideoSignboard({ onToast }: Options) {
   function clearEditor() {
     setVideoSource(null);
     setPreviewUrl("");
-    setPreviewFilePath("");
+    replacePreviewFile("");
     setError("");
     setCropArea({ x: 0, y: 0, width: 692, height: 390 });
     setTimeRange({ start: 0, end: 0 });
@@ -239,4 +251,11 @@ export function useVideoSignboard({ onToast }: Options) {
     openExportFolder,
     changeExportFolder,
   };
+}
+
+function discardPreview(path: string) {
+  if (!path) return;
+  void import("@tauri-apps/api/core")
+    .then(({ invoke }) => invoke("discard_video_preview", { previewPath: path }))
+    .catch(() => undefined);
 }

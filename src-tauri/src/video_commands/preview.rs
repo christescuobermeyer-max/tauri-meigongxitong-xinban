@@ -75,3 +75,10 @@ pub async fn prepare_local_video_preview(
 }
 
 // FFmpeg视频处理命令
+
+/// 视频店招编辑区重置、换视频或离开页面时，删除预览用的缓存视频。
+/// 只删缓存目录里软件生成的 preview_ / local_preview_ 文件，用户自己的视频不动。
+#[tauri::command]
+pub fn discard_video_preview(preview_path: String, app: AppHandle) {
+    remove_preview_cache_file(&app, &preview_path);
+}

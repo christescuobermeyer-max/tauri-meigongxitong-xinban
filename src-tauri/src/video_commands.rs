@@ -107,8 +107,8 @@ pub use parse_xhs::{__cmd__parse_xiaohongshu};
 pub use download::{download_video};
 pub use download::{__cmd__download_video};
 
-pub use preview::{prepare_local_video_preview};
-pub use preview::{__cmd__prepare_local_video_preview};
+pub use preview::{prepare_local_video_preview, discard_video_preview};
+pub use preview::{__cmd__prepare_local_video_preview, __cmd__discard_video_preview};
 
 pub use export::{process_video, process_local_video, copy_video_file};
 pub use export::{__cmd__process_video, __cmd__process_local_video, __cmd__copy_video_file};

@@ -90,6 +90,7 @@ pub fn run() {
             video_commands::parse_xiaohongshu,
             video_commands::download_video,
             video_commands::prepare_local_video_preview,
+            video_commands::discard_video_preview,
             video_commands::process_video,
             video_commands::process_local_video,
             video_commands::get_video_export_path,
