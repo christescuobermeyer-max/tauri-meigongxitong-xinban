@@ -34,13 +34,13 @@ ok(queue.includes("self.line_health.snapshot()"), "服务端队列应在分配�
 ok(/api_line:\s*line/.test(gateway), "网关调用生图接口前应把 auto 替换成实际线路");
 ok(/line_health\s*\.\s*record\(\s*line\.as_str\(\)/.test(gateway), "网关应按实际线路记录健康样本");
 
-for (const line of ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9"]) {
+for (const line of ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10"]) {
   ok(limiter.includes(`"${line}"`), `自动分配候选应包含 ${line}`);
 }
 ok(!limiter.includes('"line1"'), "线路1移除后不应进入自动分配候选");
 ok(
-  limiter.includes('AUTO_GENERATION_LINES: [&str; 8] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9"]'),
-  "自动分配应保留 line2-line9 顺序"
+  limiter.includes('AUTO_GENERATION_LINES: [&str; 9] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10"]'),
+  "自动分配应保留 line2-line10 顺序"
 );
 ok(limiter.includes("supports_generation_size"), "自动分配应按请求尺寸筛掉不兼容线路");
 ok(

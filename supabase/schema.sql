@@ -45,7 +45,7 @@ create table if not exists public.generation_logs (
   product_name  text,
   asset_kind    text not null check (asset_kind in ('avatar', 'storefront', 'poster', 'product', 'p_signboard', 'picture_wall', 'detail_page', 'brand_story', 'data_analysis', 'patrol_script', 'menu_design')),
   platform      text not null check (platform in ('meituan', 'taobao')),
-  generation_line text check (generation_line in ('line1', 'line2', 'line3', 'line4', 'line5', 'line6', 'line7', 'line8', 'line9')),
+  generation_line text check (generation_line in ('line1', 'line2', 'line3', 'line4', 'line5', 'line6', 'line7', 'line8', 'line9', 'line10')),
   oss_url       text not null,
   oss_key       text,
   elapsed_ms    integer,
@@ -73,7 +73,7 @@ alter table public.generation_logs
 
 alter table public.generation_logs
   add constraint generation_logs_generation_line_check
-  check (generation_line in ('line1', 'line2', 'line3', 'line4', 'line5', 'line6', 'line7', 'line8', 'line9'));
+  check (generation_line in ('line1', 'line2', 'line3', 'line4', 'line5', 'line6', 'line7', 'line8', 'line9', 'line10'));
 
 create index if not exists generation_logs_user_id_created_at_idx
   on public.generation_logs (user_id, created_at desc);

@@ -11,7 +11,7 @@ const provider = read("src-tauri/src/image_provider.rs");
 ok(provider.includes('const LINE8_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE8_API_KEY"];'), "线路8应读取独立的 IMAGE_2_LINE8_API_KEY");
 ok(/ImageApiLine::Line8 => ImageProvider \{\s*api_url: LINE7_API_URL,\s*edit_api_url: Some\(LINE7_EDIT_API_URL\),\s*model: LINE7_MODEL,/.test(provider), "线路8应复用线路7的域名和模型");
 ok(!provider.includes("api.apimart.ai"), "不应恢复 APIMart 官方线路");
-ok(read("src-tauri/src/api.rs").includes("ImageApiLine::Line7 | ImageApiLine::Line8 | ImageApiLine::Line9"), "线路8带参考图时应和线路7一样走 novaeworld 编辑接口");
+ok(read("src-tauri/src/api.rs").includes("ImageApiLine::Line7 | ImageApiLine::Line8 | ImageApiLine::Line9 | ImageApiLine::Line10"), "线路8带参考图时应和线路7一样走 novaeworld 编辑接口");
 ok(!/line8|Line8/.test(read("src-tauri/src/apimart.rs")), "APIMart 实现里不应出现线路8");
 
 ok(

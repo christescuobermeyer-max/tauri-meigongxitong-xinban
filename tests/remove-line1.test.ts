@@ -21,26 +21,26 @@ const frontendTypes = read("src/types.ts");
 const deployDoc = read("docs/backend-gateway-deploy.md");
 const gatewayEnvExample = read("docs/cloud-gateway/gateway.env.example");
 
-ok(!provider.includes("Line1"), "Rust 生图 provider 不应再定义 ImageApiLine::Line1");
+ok(!/\bLine1\b/.test(provider), "Rust 生图 provider 不应再定义 ImageApiLine::Line1");
 ok(!provider.includes("LINE1_"), "Rust 生图 provider 不应再保留线路1常量");
 ok(!provider.includes("api3.wlai.vip"), "Rust 生图 provider 不应再包含线路1 API 地址");
 ok(!provider.includes('serde(rename = "line1")'), "Rust 生图枚举不应再接受 line1");
-ok(!validation.includes("ImageApiLine::Line1"), "Rust 请求校验不应再允许线路1");
+ok(!/ImageApiLine::Line1\b/.test(validation), "Rust 请求校验不应再允许线路1");
 
 ok(!limiter.includes('"line1"'), "自动分配限流器不应再包含 line1");
 ok(
-  limiter.includes('AUTO_GENERATION_LINES: [&str; 8] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9"]'),
-  "自动分配候选应只保留 line2-line9"
+  limiter.includes('AUTO_GENERATION_LINES: [&str; 9] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10"]'),
+  "自动分配候选应只保留 line2-line10"
 );
 ok(!gateway.includes("GATEWAY_GENERATION_LINE1_LIMIT"), "网关不应再配置 line1 并发上限");
-ok(!gateway.includes("ImageApiLine::Line1"), "网关不应再有 line1 手动路径");
+ok(!/ImageApiLine::Line1\b/.test(gateway), "网关不应再有 line1 手动路径");
 ok(!gateway.includes('"line1" |'), "网关线路校验不应再接受 line1");
 ok(!backendHealth.includes('"line1"'), "网关健康状态不应再初始化 line1");
 ok(!frontendHealth.includes('"line1"'), "前端线路健康状态不应再初始化 line1");
 ok(!adminMonitor.includes("fallback"), "后台网关实时监控不应再展示 line1 fallback 标记");
 ok(
-  frontendTypes.includes('export type GenerationLine = "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9";'),
-  "前端运行态生图线路类型应只允许 line2-line9"
+  frontendTypes.includes('export type GenerationLine = "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10";'),
+  "前端运行态生图线路类型应只允许 line2-line10"
 );
 ok(
   frontendTypes.includes('export type HistoricalGenerationLine = "line1" | GenerationLine;'),

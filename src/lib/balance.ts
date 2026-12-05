@@ -22,6 +22,7 @@ export const BALANCE_LINES: BalanceLineDef[] = [
   { id: "line7", name: "线路7（novaeworld）", consoleUrl: "https://api.novaeworld.top/console", balanceMode: "api_key", supported: true },
   { id: "line8", name: "线路8（novaeworld）", consoleUrl: "https://api.novaeworld.top/console", balanceMode: "api_key", supported: true },
   { id: "line9", name: "线路9（tk1688）", consoleUrl: "https://tk1688.com", balanceMode: "api_key", supported: true },
+  { id: "line10", name: "线路10（tk1688）", consoleUrl: "https://tk1688.com", balanceMode: "api_key", supported: true },
 ];
 
 /** balance_fetch 命令的成功结果 */

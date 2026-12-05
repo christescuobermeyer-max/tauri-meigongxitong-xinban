@@ -121,7 +121,7 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
     typeof entry.shopName === "string" &&
     typeof entry.remoteUrl === "string" &&
     (entry.platform === "meituan" || entry.platform === "taobao" || typeof entry.platform === "undefined") &&
-    (entry.generationLine === "line1" || entry.generationLine === "line2" || entry.generationLine === "line3" || entry.generationLine === "line4" || entry.generationLine === "line5" || entry.generationLine === "line6" || entry.generationLine === "line7" || entry.generationLine === "line8" || entry.generationLine === "line9" || entry.generationLine === null || typeof entry.generationLine === "undefined") &&
+    (entry.generationLine === "line1" || entry.generationLine === "line2" || entry.generationLine === "line3" || entry.generationLine === "line4" || entry.generationLine === "line5" || entry.generationLine === "line6" || entry.generationLine === "line7" || entry.generationLine === "line8" || entry.generationLine === "line9" || entry.generationLine === "line10" || entry.generationLine === null || typeof entry.generationLine === "undefined") &&
     (typeof entry.productName === "string" || typeof entry.productName === "undefined") &&
     (typeof entry.previewUrl === "string" || typeof entry.previewUrl === "undefined") &&
     typeof entry.createdAt === "string"
@@ -158,7 +158,7 @@ function normalizeGenerationLine(
   kind: AssetKind,
   line?: HistoricalGenerationLine | null
 ): HistoricalGenerationLine | null {
-  if (line === "line1" || line === "line2" || line === "line3" || line === "line4" || line === "line5" || line === "line6" || line === "line7" || line === "line8" || line === "line9") return line;
+  if (line === "line1" || line === "line2" || line === "line3" || line === "line4" || line === "line5" || line === "line6" || line === "line7" || line === "line8" || line === "line9" || line === "line10") return line;
   return kind === "picture_wall" ? null : "line5";
 }
 

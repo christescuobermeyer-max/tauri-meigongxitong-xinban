@@ -10,7 +10,7 @@ ok(provider.includes('const LINE9_API_URL: &str = "https://api.tk1688.com/v1/ima
 ok(provider.includes('const LINE9_EDIT_API_URL: &str = "https://api.tk1688.com/v1/images/edits";'), "线路9参考图应走 tk1688 edits 接口");
 ok(provider.includes('const LINE9_MODEL: &str = "gpt-image-2.6";'), "线路9模型应为 gpt-image-2.6");
 ok(provider.includes('const LINE9_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE9_API_KEY"];'), "线路9应读取 IMAGE_2_LINE9_API_KEY");
-ok(read("src-tauri/src/gateway_bin/gateway/generation/permits.rs").includes('read_limit_env("GATEWAY_GENERATION_LINE9_LIMIT", 6)'), "线路9默认并发应为 6");
+ok(read("src-tauri/src/gateway_bin/gateway/generation/permits.rs").includes('read_limit_env("GATEWAY_GENERATION_LINE9_LIMIT", 8)'), "线路9默认并发应为 8");
 const billing = read("src-tauri/src/api_key_billing.rs");
 ok(billing.includes('"line9" => Ok(ApiKeyBillingConfig') && billing.includes("https://api.tk1688.com/v1/dashboard/billing/usage"), "线路9余额应读取 tk1688 billing 接口");
 const balance = read("src/lib/balance.ts");

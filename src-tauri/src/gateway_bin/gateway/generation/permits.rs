@@ -61,8 +61,10 @@ pub(crate) fn build_generation_limiter() -> GatewayLimiter {
             ("line7", read_limit_env("GATEWAY_GENERATION_LINE7_LIMIT", 6)),
             // line8 = novaeworld 第二个 Key（域名、模型同 line7），并发 = 8
             ("line8", read_limit_env("GATEWAY_GENERATION_LINE8_LIMIT", 8)),
-            // line9 = tk1688（OpenAI 兼容，gpt-image-2.6），并发 = 6
-            ("line9", read_limit_env("GATEWAY_GENERATION_LINE9_LIMIT", 6)),
+            // line9 = tk1688（OpenAI 兼容，gpt-image-2.6），并发 = 8
+            ("line9", read_limit_env("GATEWAY_GENERATION_LINE9_LIMIT", 8)),
+            // line10 = tk1688 第二个 Key（域名、模型同 line9），并发 = 8
+            ("line10", read_limit_env("GATEWAY_GENERATION_LINE10_LIMIT", 8)),
         ]),
     )
 }

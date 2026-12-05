@@ -13,7 +13,8 @@ fn default_limiter() -> GatewayLimiter {
             ("line6", 8),
             ("line7", 6),
             ("line8", 8),
-            ("line9", 6),
+            ("line9", 8),
+            ("line10", 8),
         ]),
     )
 }
@@ -140,7 +141,7 @@ fn auto_routing_uses_remaining_active_lines_when_earlier_lines_busy() {
 fn auto_routing_stays_on_only_available_line_without_fallback() {
     let mut limiter = default_limiter();
     let registry = LineHealthRegistry::new();
-    for line in ["line3", "line4", "line5", "line6", "line7", "line8", "line9"] {
+    for line in ["line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10"] {
         for _ in 0..5 {
             registry.record(line, 0, false);
         }
@@ -157,7 +158,7 @@ fn auto_routing_stays_on_only_available_line_without_fallback() {
 fn auto_routing_returns_none_when_all_lines_unavailable() {
     let mut limiter = default_limiter();
     let registry = LineHealthRegistry::new();
-    for line in ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9"] {
+    for line in ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10"] {
         for _ in 0..5 {
             registry.record(line, 0, false);
         }
