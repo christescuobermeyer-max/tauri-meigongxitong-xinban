@@ -7,6 +7,8 @@ impl GatewayLimiter {
             line_limits,
             active_global: 0,
             active_by_line: HashMap::new(),
+            last_auto_assigned: HashMap::new(),
+            auto_assign_seq: 0,
         }
     }
 

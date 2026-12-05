@@ -22,6 +22,9 @@ pub struct GatewayLimiter {
     line_limits: HashMap<&'static str, usize>,
     active_global: usize,
     active_by_line: HashMap<String, usize>,
+    /// 自动分配轮转用：每条线路最近一次被自动分到的序号（越小越久没用）。
+    last_auto_assigned: HashMap<&'static str, u64>,
+    auto_assign_seq: u64,
 }
 
 #[path = "gateway_limiter/capacity.rs"]

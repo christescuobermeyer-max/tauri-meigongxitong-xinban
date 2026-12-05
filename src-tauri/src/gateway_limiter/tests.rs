@@ -1,6 +1,6 @@
-use super::{generation_size_for_line, GatewayLimiter};
+use super::{generation_size_for_line, GatewayLimiter, AUTO_GENERATION_LINES};
 use crate::line_health::{LineHealthRegistry, LineHealthStatus};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 fn default_limiter() -> GatewayLimiter {
     GatewayLimiter::new(
@@ -169,14 +169,36 @@ fn auto_routing_returns_none_when_all_lines_unavailable() {
 }
 
 #[test]
-fn auto_routing_prefers_lower_latency_among_available_lines() {
+fn auto_routing_rotates_evenly_between_healthy_and_unknown_lines() {
+    // 低峰期一单一单来：line7 是绿色、其他都是未知，也要轮流分到每条线路，不能一直给 line7。
+    let mut limiter = default_limiter();
+    let registry = LineHealthRegistry::new();
+    registry.record("line7", 40_000, true);
+    let health = registry.snapshot();
+    assert_eq!(health.lines["line7"].status, LineHealthStatus::Green);
+
+    let mut used = Vec::new();
+    for _ in 0..AUTO_GENERATION_LINES.len() {
+        let line = limiter.try_acquire_auto("1024x1024", &health).line.unwrap();
+        limiter.release(line);
+        used.push(line);
+    }
+    let distinct: HashSet<_> = used.iter().copied().collect();
+    assert_eq!(distinct.len(), AUTO_GENERATION_LINES.len(), "一轮内每条线路各分到一次：{used:?}");
+
+    // 第二轮从最久没用的线路重新开始
+    let next = limiter.try_acquire_auto("1024x1024", &health).line.unwrap();
+    assert_eq!(next, used[0]);
+}
+
+#[test]
+fn auto_routing_puts_slow_yellow_lines_after_healthy_and_unknown() {
     let limiter = default_limiter();
     let registry = LineHealthRegistry::new();
-    registry.record("line2", 100_000, true);
-    registry.record("line3", 10_000, true);
+    registry.record("line2", 200_000, true);
     let health = registry.snapshot();
-    let line = limiter.select_generation_line("1024x1536", &health);
-    assert_eq!(line, Some("line3"));
+    assert_eq!(health.lines["line2"].status, LineHealthStatus::Yellow);
+    assert_eq!(limiter.select_generation_line("1024x1536", &health), Some("line3"));
 }
 
 #[test]

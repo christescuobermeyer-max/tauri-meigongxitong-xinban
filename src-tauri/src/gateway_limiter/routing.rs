@@ -39,6 +39,8 @@ impl GatewayLimiter {
         self.active_global += 1;
         self.active_by_line
             .insert(line.to_string(), active_line.saturating_add(1));
+        self.auto_assign_seq += 1;
+        self.last_auto_assigned.insert(line, self.auto_assign_seq);
         AcquireDecision {
             line: Some(line),
             reason: None,
@@ -70,6 +72,7 @@ impl GatewayLimiter {
         health: &LineHealthSnapshot,
         exclude: &HashSet<String>,
     ) -> Vec<(&'static str, usize, usize, u64, usize)> {
+        // 排序键：(线路名, 健康档, 正在跑的任务数, 最近一次自动分到的序号, 固定顺序)
         AUTO_GENERATION_LINES
             .iter()
             .copied()
@@ -91,23 +94,26 @@ impl GatewayLimiter {
                 if status == LineHealthStatus::Red {
                     return None;
                 }
-                let latency_ms = entry.and_then(|entry| entry.latency_ms).unwrap_or(u64::MAX);
+                let last_assigned = self.last_auto_assigned.get(line).copied().unwrap_or(0);
                 Some((
                     line,
                     health_rank(status),
                     active_line,
-                    latency_ms,
+                    last_assigned,
                     auto_line_order(line),
                 ))
             })
             .collect()
     }
 
+    /// 先挑正在跑的任务最少的；一样多时绿色和未知同档、黄色（偏慢）靠后；
+    /// 再挑最久没被自动分到的线路轮转，避免低峰期所有单都落在同一条健康线路上
+    /// （2026-12-05 用户要求：未知线路也要平均分配，不只给健康的）。
     fn pick_best_candidate(
         mut candidates: Vec<(&'static str, usize, usize, u64, usize)>,
     ) -> Option<&'static str> {
-        candidates.sort_by_key(|(_, health_rank, active_line, latency_ms, order)| {
-            (*active_line, *health_rank, *latency_ms, *order)
+        candidates.sort_by_key(|(_, health_rank, active_line, last_assigned, order)| {
+            (*active_line, *health_rank, *last_assigned, *order)
         });
         candidates.first().map(|candidate| candidate.0)
     }
@@ -146,10 +152,10 @@ impl GatewayLimiter {
 
 fn health_rank(status: LineHealthStatus) -> usize {
     match status {
-        LineHealthStatus::Green => 0,
-        LineHealthStatus::Unknown => 1,
-        LineHealthStatus::Yellow => 2,
-        LineHealthStatus::Red => 3,
+        // 绿色和未知同档：没记录的线路和健康线路平均分配
+        LineHealthStatus::Green | LineHealthStatus::Unknown => 0,
+        LineHealthStatus::Yellow => 1,
+        LineHealthStatus::Red => 2,
     }
 }
 
