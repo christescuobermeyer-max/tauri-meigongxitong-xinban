@@ -104,7 +104,7 @@ export function useWorkspaceHistoryRecorder({ userId, tab, generationLine, onToa
 }
 
 function normalizeRecordableGenerationLine(line: GenerationItem["generationLine"]): GenerationLine | null {
-  if (line === "line2" || line === "line3" || line === "line4" || line === "line5" || line === "line6" || line === "line7") {
+  if (line === "line2" || line === "line3" || line === "line4" || line === "line5" || line === "line6" || line === "line7" || line === "line8") {
     return line;
   }
   return null;

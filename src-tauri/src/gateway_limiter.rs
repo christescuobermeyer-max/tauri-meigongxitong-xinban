@@ -2,7 +2,7 @@ use crate::line_health::{LineHealthSnapshot, LineHealthStatus};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
-const AUTO_GENERATION_LINES: [&str; 6] = ["line2", "line3", "line4", "line5", "line6", "line7"];
+const AUTO_GENERATION_LINES: [&str; 7] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LimitDecision {

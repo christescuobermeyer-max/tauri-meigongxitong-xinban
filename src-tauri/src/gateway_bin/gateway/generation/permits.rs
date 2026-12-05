@@ -59,6 +59,8 @@ pub(crate) fn build_generation_limiter() -> GatewayLimiter {
             ("line6", read_limit_env("GATEWAY_GENERATION_LINE6_LIMIT", 8)),
             // line7 = novaeworld，OpenAI 兼容线路，并发 = 6
             ("line7", read_limit_env("GATEWAY_GENERATION_LINE7_LIMIT", 6)),
+            // line8 = novaeworld 第二个 Key（域名、模型同 line7），并发 = 8
+            ("line8", read_limit_env("GATEWAY_GENERATION_LINE8_LIMIT", 8)),
         ]),
     )
 }

@@ -28,6 +28,7 @@ const NOVAEWORLD_API_KEY_ENV_KEYS: [&str; 2] = ["NOVA_IMAGE_2_API_KEY", "IMAGE_2
 const NOVAEWORLD_BILLING_SUBSCRIPTION_URL: &str =
     "https://api.novaeworld.top/v1/dashboard/billing/subscription";
 const NOVAEWORLD_BILLING_USAGE_URL: &str = "https://api.novaeworld.top/v1/dashboard/billing/usage";
+const NOVAEWORLD_LINE8_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE8_API_KEY"];
 
 #[derive(Clone, Copy)]
 struct ApiKeyBillingConfig {
@@ -40,7 +41,7 @@ struct ApiKeyBillingConfig {
 }
 
 pub fn supports_api_key_billing_line(line: &str) -> bool {
-    matches!(line, "line2" | "line3" | "line4" | "line6" | "line7")
+    matches!(line, "line2" | "line3" | "line4" | "line6" | "line7" | "line8")
 }
 
 fn api_key_billing_config(line: &str) -> Result<ApiKeyBillingConfig, String> {
@@ -84,6 +85,14 @@ fn api_key_billing_config(line: &str) -> Result<ApiKeyBillingConfig, String> {
             usage_url: NOVAEWORLD_BILLING_USAGE_URL,
             unit_symbol: "¤",
             display_name: "novaeworld API Key",
+        }),
+        "line8" => Ok(ApiKeyBillingConfig {
+            provider_label: "novaeworld（线路8）",
+            api_key_env_keys: &NOVAEWORLD_LINE8_API_KEY_ENV_KEYS,
+            subscription_url: NOVAEWORLD_BILLING_SUBSCRIPTION_URL,
+            usage_url: NOVAEWORLD_BILLING_USAGE_URL,
+            unit_symbol: "¤",
+            display_name: "线路8 novaeworld API Key",
         }),
         _ => Err(format!("线路 {line} 不支持 API Key billing 余额查询")),
     }

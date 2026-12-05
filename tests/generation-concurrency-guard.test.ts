@@ -55,9 +55,9 @@ ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE2_LIMIT", 6)'), "lin
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE3_LIMIT", 6)'), "line3 默认上限应为 6");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE4_LIMIT", 6)'), "line4 默认上限应为 6");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE5_LIMIT", 8)'), "line5 (apimart) 最稳，默认上限应为 8");
-ok(!gateway.includes("GATEWAY_GENERATION_LINE8_LIMIT"), "线路8移除后不应再配置 line8 并发上限");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE6_LIMIT", 8)'), "line6 (manxiaobai) 默认上限应为 8");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE7_LIMIT", 6)'), "line7 (novaeworld) 默认上限应为 6");
+ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE8_LIMIT", 8)'), "line8 (novaeworld 第二个 Key) 默认上限应为 8");
 
 // 限流器单测覆盖：全局/线路/释放/排除
 ok(limiter.includes("release_frees_capacity_for_next_request"), "限流器应覆盖释放容量");

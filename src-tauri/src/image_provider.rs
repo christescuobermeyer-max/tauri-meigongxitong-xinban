@@ -43,6 +43,9 @@ const LINE7_EDIT_API_URL: &str = "https://api.novaeworld.top/v1/images/edits";
 const LINE7_MODEL: &str = "gpt-image-2.6";
 const LINE7_API_KEY_ENV_KEYS: [&str; 2] = ["NOVA_IMAGE_2_API_KEY", "IMAGE_2_LINE7_API_KEY"];
 
+// line8 = 与 line7 同一个 novaeworld 域名和模型，只是换了一个独立的 API Key（2026-12-05 新增）。
+const LINE8_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE8_API_KEY"];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub enum ImageApiLine {
     #[serde(rename = "auto")]
@@ -59,6 +62,8 @@ pub enum ImageApiLine {
     Line6,
     #[serde(rename = "line7")]
     Line7,
+    #[serde(rename = "line8")]
+    Line8,
 }
 
 impl Default for ImageApiLine {
@@ -77,6 +82,7 @@ impl ImageApiLine {
             ImageApiLine::Line5 => "line5",
             ImageApiLine::Line6 => "line6",
             ImageApiLine::Line7 => "line7",
+            ImageApiLine::Line8 => "line8",
         }
     }
 
@@ -89,6 +95,7 @@ impl ImageApiLine {
             "line5" => Some(ImageApiLine::Line5),
             "line6" => Some(ImageApiLine::Line6),
             "line7" => Some(ImageApiLine::Line7),
+            "line8" => Some(ImageApiLine::Line8),
             _ => None,
         }
     }
@@ -171,6 +178,17 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             log_label: "image-2:line7-novaeworld",
             user_label: "线路7 novaeworld",
             api_key_env_keys: &LINE7_API_KEY_ENV_KEYS,
+            quality: None,
+            format: None,
+            reference_image_json_field: ReferenceImageJsonField::Image,
+        },
+        ImageApiLine::Line8 => ImageProvider {
+            api_url: LINE7_API_URL,
+            edit_api_url: Some(LINE7_EDIT_API_URL),
+            model: LINE7_MODEL,
+            log_label: "image-2:line8-novaeworld",
+            user_label: "线路8 novaeworld",
+            api_key_env_keys: &LINE8_API_KEY_ENV_KEYS,
             quality: None,
             format: None,
             reference_image_json_field: ReferenceImageJsonField::Image,
@@ -299,5 +317,18 @@ mod tests {
         assert_eq!(provider.model, "gpt-image-2.6");
         assert_eq!(provider.log_label, "image-2:line7-novaeworld");
         assert_eq!(provider.api_key_env_keys[0], "NOVA_IMAGE_2_API_KEY");
+    }
+
+    #[test]
+    fn line8_reuses_line7_endpoint_with_own_key() {
+        let line7 = resolve_image_provider(ImageApiLine::Line7);
+        let line8 = resolve_image_provider(ImageApiLine::Line8);
+
+        assert_eq!(line8.api_url, line7.api_url);
+        assert_eq!(line8.edit_api_url, line7.edit_api_url);
+        assert_eq!(line8.model, line7.model);
+        assert_eq!(line8.api_key_env_keys, &["IMAGE_2_LINE8_API_KEY"]);
+        assert_eq!(ImageApiLine::from_str("line8"), Some(ImageApiLine::Line8));
+        assert_eq!(ImageApiLine::Line8.as_str(), "line8");
     }
 }
