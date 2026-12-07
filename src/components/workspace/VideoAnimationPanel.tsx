@@ -164,9 +164,9 @@ export default function VideoAnimationPanel({ workspace, current, saving, onDown
       <div className="pa-cta">
         <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!ready || locked} onClick={() => { onReset();void workspace.generate(); }}>
           {busy ? <IconHourglass width={16} height={16} aria-hidden="true" /> : <IconScissors width={16} height={16} aria-hidden="true" />}
-          {busy ? "正在处理…" : "生成视频动图"}
+          {busy ? (workspace.queued ? "排队等待中…" : "正在处理…") : "生成视频动图"}
         </button>
-        {busy && <button type="button" className="btn btn--secondary" onClick={workspace.cancel}>取消</button>}
+        {busy && <button type="button" className="btn btn--secondary" onClick={workspace.cancel}>{workspace.queued ? "取消排队" : "取消"}</button>}
       </div>
       {busy && <div className="pa-progress" role="status">
         <div className="pa-progress__bar"><span style={{ width: `${workspace.progress}%` }} /></div>
