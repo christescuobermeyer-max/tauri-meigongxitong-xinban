@@ -102,6 +102,9 @@ async fn generate_image_work(
         state
             .line_health
             .record(line.as_str(), latency_ms, result.is_ok());
+        state
+            .line_stats
+            .record(line.as_str(), latency_ms, result.as_ref().err().map(String::as_str));
 
         match result {
             Ok(generated) => {

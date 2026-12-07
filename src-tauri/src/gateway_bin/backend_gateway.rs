@@ -48,6 +48,8 @@ mod image_proc;
 mod image_provider;
 #[path = "../line_health.rs"]
 mod line_health;
+#[path = "../line_stats.rs"]
+mod line_stats;
 #[path = "../manxiaobai_edit.rs"]
 mod manxiaobai_edit;
 #[path = "../novaeworld_edit.rs"]
@@ -95,6 +97,7 @@ use gateway_limiter::{generation_size_for_line, GatewayLimiter};
 use gateway_pause_state::{PauseStateRegistry, PausedLineInfo};
 use gateway_queue::{GatewayGenerationQueue, QueuedGenerationPermit};
 use line_health::{LineHealthRegistry, LineHealthSnapshot};
+use line_stats::{LineStatsRegistry, LineStatsSnapshot};
 
 #[path = "../product_animation.rs"]
 mod product_animation;

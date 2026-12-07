@@ -113,6 +113,7 @@ pub(crate) fn test_state(supabase_url: String, service_role: Option<&str>) -> Ap
         supabase_anon_key: "anon-key".to_string(),
         supabase_service_role_key: service_role.map(str::to_string),
         line_health: Arc::clone(&line_health),
+        line_stats: Arc::new(LineStatsRegistry::new(None)),
         generation_queue: Arc::new(GatewayGenerationQueue::new(
             GatewayLimiter::new(2, HashMap::from([("line2", 2)])),
             line_health,

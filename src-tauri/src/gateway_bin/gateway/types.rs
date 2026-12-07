@@ -7,6 +7,8 @@ pub(crate) struct AppState {
     pub(crate) supabase_anon_key: String,
     pub(crate) supabase_service_role_key: Option<String>,
     pub(crate) line_health: Arc<LineHealthRegistry>,
+    /// 各线路每天的成功 / 失败统计（后台成功率排行榜），持久化到 line-stats.json
+    pub(crate) line_stats: Arc<LineStatsRegistry>,
     pub(crate) generation_queue: Arc<GatewayGenerationQueue>,
     pub(crate) oss_archive_limiter: Arc<Semaphore>,
     pub(crate) pause_state: Arc<PauseStateRegistry>,

@@ -27,6 +27,7 @@ pub(crate) fn build_state() -> Result<AppState, String> {
         supabase_anon_key,
         supabase_service_role_key,
         line_health: Arc::clone(&line_health),
+        line_stats: Arc::new(LineStatsRegistry::new(gateway_state_file_path("line-stats.json")?)),
         generation_queue: Arc::new(GatewayGenerationQueue::with_wait_limits(
             build_generation_limiter(),
             line_health,

@@ -12,6 +12,8 @@ pub(crate) struct GatewayStatsResponse {
     pub(crate) server_time: String,
     /// 当前被暂停的线路（余额为 0 等原因），auto 路由会自动排除，manual 选择会被拒
     pub(crate) paused_lines: Vec<PausedLineInfo>,
+    /// 各线路成功率排行（今天 / 近 7 天 / 近 30 天）
+    pub(crate) line_stats: LineStatsSnapshot,
 }
 
 pub(crate) async fn gateway_stats(
@@ -58,6 +60,8 @@ pub(crate) async fn build_gateway_stats_response(
     };
 
     let server_time = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let configured_lines: Vec<&str> = queue.lines.iter().map(|line| line.line.as_str()).collect();
+    let line_stats = state.line_stats.snapshot(&configured_lines);
 
     Ok(GatewayStatsResponse {
         queue,
@@ -65,6 +69,7 @@ pub(crate) async fn build_gateway_stats_response(
         display_names,
         server_time,
         paused_lines,
+        line_stats,
     })
 }
 
