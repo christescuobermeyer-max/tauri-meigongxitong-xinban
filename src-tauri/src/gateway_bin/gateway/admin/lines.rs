@@ -112,10 +112,10 @@ pub(crate) fn validate_line_name(raw: &str) -> Result<String, GatewayError> {
     let trimmed = raw.trim();
     if !matches!(
         trimmed,
-        "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10"
+        "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11"
     ) {
         return Err(GatewayError::bad_request(format!(
-            "不支持的线路名：{raw}（合法值 line2-line10）"
+            "不支持的线路名：{raw}（合法值 line2-line11）"
         )));
     }
     Ok(trimmed.to_string())

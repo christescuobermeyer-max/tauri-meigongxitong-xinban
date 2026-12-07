@@ -55,6 +55,10 @@ const LINE9_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE9_API_KEY"];
 // line10 = 与 line9 同一个 tk1688 域名和模型，只是换了一个独立的 API Key（2026-12-05 新增）。
 const LINE10_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE10_API_KEY"];
 
+// line11 = 与 line9 同一个 tk1688 域名，独立的 API Key，模型用 gpt-image-2.5（2026-12-07 新增）。
+const LINE11_MODEL: &str = "gpt-image-2.5";
+const LINE11_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE11_API_KEY"];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub enum ImageApiLine {
     #[serde(rename = "auto")]
@@ -77,6 +81,8 @@ pub enum ImageApiLine {
     Line9,
     #[serde(rename = "line10")]
     Line10,
+    #[serde(rename = "line11")]
+    Line11,
 }
 
 impl Default for ImageApiLine {
@@ -98,6 +104,7 @@ impl ImageApiLine {
             ImageApiLine::Line8 => "line8",
             ImageApiLine::Line9 => "line9",
             ImageApiLine::Line10 => "line10",
+            ImageApiLine::Line11 => "line11",
         }
     }
 
@@ -113,6 +120,7 @@ impl ImageApiLine {
             "line8" => Some(ImageApiLine::Line8),
             "line9" => Some(ImageApiLine::Line9),
             "line10" => Some(ImageApiLine::Line10),
+            "line11" => Some(ImageApiLine::Line11),
             _ => None,
         }
     }
@@ -238,6 +246,18 @@ pub fn resolve_image_provider(line: ImageApiLine) -> ImageProvider {
             log_label: "image-2:line10-tk1688",
             user_label: "线路10 tk1688",
             api_key_env_keys: &LINE10_API_KEY_ENV_KEYS,
+            quality: None,
+            format: None,
+            reference_image_json_field: ReferenceImageJsonField::Image,
+            json_response_format: Some("b64_json"),
+        },
+        ImageApiLine::Line11 => ImageProvider {
+            api_url: LINE9_API_URL,
+            edit_api_url: Some(LINE9_EDIT_API_URL),
+            model: LINE11_MODEL,
+            log_label: "image-2:line11-tk1688",
+            user_label: "线路11 tk1688",
+            api_key_env_keys: &LINE11_API_KEY_ENV_KEYS,
             quality: None,
             format: None,
             reference_image_json_field: ReferenceImageJsonField::Image,
@@ -407,5 +427,19 @@ mod tests {
         assert_eq!(line10.api_key_env_keys, &["IMAGE_2_LINE10_API_KEY"]);
         assert_eq!(ImageApiLine::from_str("line10"), Some(ImageApiLine::Line10));
         assert_eq!(ImageApiLine::Line10.as_str(), "line10");
+    }
+
+    #[test]
+    fn line11_reuses_line9_endpoint_with_own_key_and_gpt_image_2_5() {
+        let line9 = resolve_image_provider(ImageApiLine::Line9);
+        let line11 = resolve_image_provider(ImageApiLine::Line11);
+
+        assert_eq!(line11.api_url, line9.api_url);
+        assert_eq!(line11.edit_api_url, line9.edit_api_url);
+        assert_eq!(line11.model, "gpt-image-2.5");
+        assert_eq!(line11.api_key_env_keys, &["IMAGE_2_LINE11_API_KEY"]);
+        assert_eq!(line11.json_response_format, Some("b64_json"));
+        assert_eq!(ImageApiLine::from_str("line11"), Some(ImageApiLine::Line11));
+        assert_eq!(ImageApiLine::Line11.as_str(), "line11");
     }
 }

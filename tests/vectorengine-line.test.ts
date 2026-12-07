@@ -31,7 +31,7 @@ const apiKeyBillingSource = readFileSync(new URL("../src-tauri/src/api_key_billi
 const envExample = readFileSync(new URL("../.env.example", import.meta.url), "utf8");
 const schemaSource = readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
 
-equal(typesSource.includes('export type GenerationLine = "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10";'), true);
+equal(typesSource.includes('export type GenerationLine = "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11";'), true);
 equal(typesSource.includes('export type HistoricalGenerationLine = "line1" | GenerationLine;'), true);
 equal(tauriSource.includes("线路2/3复用 Zikl 上游，线路4/6复用漫小白上游"), true);
 equal(supabaseSource.includes("generation_line: HistoricalGenerationLine | null"), true);
@@ -58,7 +58,7 @@ ok(
   "线路3 billing 应使用线路3自己的 image-2 API Key",
 );
 ok(
-  apiKeyBillingSource.includes('matches!(line, "line2" | "line3" | "line4" | "line6" | "line7" | "line8" | "line9" | "line10")'),
+  apiKeyBillingSource.includes('matches!(line, "line2" | "line3" | "line4" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11")'),
   "API Key billing 支持列表应包含线路3和共用漫小白配置的线路4",
 );
 equal(imageProviderSource.includes('const LINE3_MODEL: &str = "gpt-image-2.6";'), true);

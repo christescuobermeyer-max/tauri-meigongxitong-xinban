@@ -4,20 +4,21 @@ use crate::gateway_test_support::*;
 #[test]
 fn failure_excludes_every_line_of_the_same_provider() {
     for (failed, siblings) in [
-        (ImageApiLine::Line2, ["line2", "line3"]),
-        (ImageApiLine::Line3, ["line2", "line3"]),
-        (ImageApiLine::Line4, ["line4", "line6"]),
-        (ImageApiLine::Line6, ["line4", "line6"]),
-        (ImageApiLine::Line7, ["line7", "line8"]),
-        (ImageApiLine::Line8, ["line7", "line8"]),
-        (ImageApiLine::Line9, ["line9", "line10"]),
-        (ImageApiLine::Line10, ["line9", "line10"]),
+        (ImageApiLine::Line2, &["line2", "line3"][..]),
+        (ImageApiLine::Line3, &["line2", "line3"][..]),
+        (ImageApiLine::Line4, &["line4", "line6"][..]),
+        (ImageApiLine::Line6, &["line4", "line6"][..]),
+        (ImageApiLine::Line7, &["line7", "line8"][..]),
+        (ImageApiLine::Line8, &["line7", "line8"][..]),
+        (ImageApiLine::Line9, &["line9", "line10", "line11"][..]),
+        (ImageApiLine::Line10, &["line9", "line10", "line11"][..]),
+        (ImageApiLine::Line11, &["line9", "line10", "line11"][..]),
     ] {
         let mut tried_lines = HashSet::from([failed.as_str().to_string()]);
         assert!(exclude_same_provider_lines(&mut tried_lines, failed).is_some());
         assert_eq!(
             tried_lines,
-            HashSet::from(siblings.map(str::to_string)),
+            siblings.iter().map(|line| line.to_string()).collect::<HashSet<_>>(),
             "{} 失败后应整组排除同服务商线路",
             failed.as_str()
         );

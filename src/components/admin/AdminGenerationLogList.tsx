@@ -179,6 +179,7 @@ function getGenerationLineTone(line: GenerationLogRow["generation_line"]) {
   if (line === "line8") return "info";
   if (line === "line9") return "info";
   if (line === "line10") return "info";
+  if (line === "line11") return "info";
   return "success";
 }
 
@@ -196,6 +197,7 @@ export function getGenerationLineLabel(
   if (line === "line8") return "线路8";
   if (line === "line9") return "线路9";
   if (line === "line10") return "线路10";
+  if (line === "line11") return "线路11";
   return kind === "picture_wall" ? "专用接口" : "未知线路";
 }
 

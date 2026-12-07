@@ -40,6 +40,7 @@ export const GENERATION_LINE_LABEL: Record<HistoricalGenerationLine, string> = {
   line8: "线路8",
   line9: "线路9",
   line10: "线路10",
+  line11: "线路11",
 };
 
 export interface GenerationLogFilter {

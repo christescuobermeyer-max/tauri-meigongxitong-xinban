@@ -60,6 +60,7 @@ ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE7_LIMIT", 6)'), "lin
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE8_LIMIT", 8)'), "line8 (novaeworld 第二个 Key) 默认上限应为 8");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE9_LIMIT", 8)'), "line9 (tk1688) 默认上限应为 8");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE10_LIMIT", 8)'), "line10 (tk1688 第二个 Key) 默认上限应为 8");
+ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE11_LIMIT", 8)'), "line11 (tk1688 第三个 Key) 默认上限应为 8");
 
 // 限流器单测覆盖：全局/线路/释放/排除
 ok(limiter.includes("release_frees_capacity_for_next_request"), "限流器应覆盖释放容量");
@@ -87,9 +88,9 @@ ok(
   gateway.includes('&["line2", "line3"],  // Zikl') &&
     gateway.includes('&["line4", "line6"],  // 漫小白 manxiaobai') &&
     gateway.includes('&["line7", "line8"],  // novaeworld') &&
-    gateway.includes('&["line9", "line10"], // tk1688') &&
+    gateway.includes('&["line9", "line10", "line11"], // tk1688') &&
     gateway.includes("exclude_same_provider_lines(&mut tried_lines, line)"),
-  "同一服务商的线路（2/3、4/6、7/8、9/10）任一失败后应整组排除，重试必须换其他服务商"
+  "同一服务商的线路（2/3、4/6、7/8、9/10/11）任一失败后应整组排除，重试必须换其他服务商"
 );
 
 // 前端约束：

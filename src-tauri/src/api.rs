@@ -125,7 +125,7 @@ pub async fn generate_image(req: GenerateRequest) -> Result<String, String> {
         return download_image_if_url(&client, image, "下载线路6编辑远端图片失败").await;
     }
 
-    if matches!(req.api_line, ImageApiLine::Line7 | ImageApiLine::Line8 | ImageApiLine::Line9 | ImageApiLine::Line10) && !req.product_images.is_empty() {
+    if matches!(req.api_line, ImageApiLine::Line7 | ImageApiLine::Line8 | ImageApiLine::Line9 | ImageApiLine::Line10 | ImageApiLine::Line11) && !req.product_images.is_empty() {
         let edit_api_url = provider
             .edit_api_url
             .ok_or_else(|| format!("{}编辑接口未配置", provider.user_label))?;
