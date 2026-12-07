@@ -1,5 +1,6 @@
 import LineStatusTable from "./gateway/LineStatusTable";
 import AccountUsageTable from "./gateway/AccountUsageTable";
+import LineSuccessLeaderboard from "./gateway/LineSuccessLeaderboard";
 import { useEffect, useState } from "react";
 import {
   displayNameOf,
@@ -144,6 +145,7 @@ export default function AdminGatewayMonitor() {
         </div>
 
         <LineStatusTable stats={stats} />
+        <LineSuccessLeaderboard stats={stats} />
         <AccountUsageTable stats={stats} />
         {/* 4) 等待队列明细 */}
         <div>

@@ -41,6 +41,27 @@ export interface PausedLineSnapshot {
   source: string;
 }
 
+export interface LineStatsRow {
+  line: string;
+  attempts: number;
+  successes: number;
+  failures: number;
+  /** 0~1；没有派单时为 null */
+  success_rate: number | null;
+  avg_success_ms: number | null;
+  failure_kinds: { kind: string; count: number }[];
+}
+
+export interface LineStatsWindow {
+  /** "today" / "7d" / "30d" */
+  key: string;
+  label: string;
+  /** 窗口起始日期（北京时间，含） */
+  since: string;
+  /** 网关已按成功率从高到低排好 */
+  rows: LineStatsRow[];
+}
+
 export interface GatewayStatsResponse {
   queue: GatewayQueueSnapshot;
   health: { lines: Record<string, LineHealthEntry> };
@@ -49,6 +70,8 @@ export interface GatewayStatsResponse {
   server_time: string;
   /** 当前被暂停的线路（余额为 0 等原因），auto 路由会自动排除 */
   paused_lines: PausedLineSnapshot[];
+  /** 各线路成功率排行（旧版网关没有这个字段） */
+  line_stats?: { today: string; windows: LineStatsWindow[] };
 }
 
 export async function fetchGatewayStats(): Promise<GatewayStatsResponse> {
