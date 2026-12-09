@@ -15,7 +15,7 @@ const fileName = (path: string) => path.split(/[\\/]/).pop() || "视频";
 
 /** Cuts a 2–5 s clip from a local video into a platform animation, using the shared encoder session.
  *  生成要经过全局排队器，和其他店铺的动图一张一张轮流做。 */
-export default function useVideoAnimation(userId: string, onResult: (result: AnimationResult) => void, queue: AnimationQueue, queueState: AnimationQueueState, storeKey: string) {
+export default function useVideoAnimation(userId: string, onResult: (result: AnimationResult) => void, queue: AnimationQueue, queueState: AnimationQueueState, storeKey: string, shopName = "") {
   const [video, setVideo] = useState<AnimationVideo | null>(null);
   const [loading, setLoading] = useState(false);
   const [sourceKind, setSourceKind] = useState<VideoSourceKind>("link");
@@ -120,7 +120,8 @@ export default function useVideoAnimation(userId: string, onResult: (result: Ani
     if (busy || !video || !crop || !video.width) return;
     if (!hasAnimationDesktop()) { setError("请在桌面应用内生成和导出");return; }
     cancelled.current = false;setBusy(true);setError("");setProgress(0);setStatus("");
-    const ticket = queue.run(storeKey, () => extract(video, crop));
+    const shop = shopName;
+    const ticket = queue.run(storeKey, () => extract(video, crop, shop));
     dropTicket.current = ticket.drop;
     try { await ticket.promise; }
     finally {
@@ -130,7 +131,7 @@ export default function useVideoAnimation(userId: string, onResult: (result: Ani
   }
 
   /** Runs once this store's turn comes in the queue. */
-  async function extract(video: AnimationVideo, crop: VideoCrop) {
+  async function extract(video: AnimationVideo, crop: VideoCrop, shop: string) {
     if (cancelled.current || !mounted.current) return;
     setProgress(10);setStatus("正在截取视频画面…");
     try {
@@ -140,7 +141,7 @@ export default function useVideoAnimation(userId: string, onResult: (result: Ani
       await ensureTauriInvoke()("extract_product_animation_video", { id, clip: { inputPath: video.path, startMs, ...crop } });
       if (cancelled.current) throw new Error("已取消制作");
       if (mounted.current) { setProgress(60);setStatus("正在压缩并检查比例、时长和体积…"); }
-      const result = await ensureTauriInvoke()<AnimationResult>("finish_product_animation", { id, title: animationTitle(video.name) });
+      const result = await ensureTauriInvoke()<AnimationResult>("finish_product_animation", { id, title: animationTitle(video.name, shop) });
       const errors = validateAnimation(result.media);
       if (errors.length) throw new Error(errors.join("；"));
       if (!mounted.current) return;

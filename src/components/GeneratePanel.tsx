@@ -33,6 +33,8 @@ interface Props {
   onToggleSelectedKind: (kind: ThreePieceAssetKind) => void;
   images: UploadedImage[];
   setImages: (imgs: UploadedImage[]) => void;
+  styleImages: UploadedImage[];
+  setStyleImages: (imgs: UploadedImage[]) => void;
   onGenerate: () => void;
   busy: boolean;
   submitDisabled?: boolean;
@@ -57,6 +59,8 @@ export default function GeneratePanel(props: Props) {
     onToggleSelectedKind,
     images,
     setImages,
+    styleImages,
+    setStyleImages,
     onGenerate,
     busy,
     submitDisabled = busy,
@@ -146,6 +150,23 @@ export default function GeneratePanel(props: Props) {
             <ImageUpload images={images} onChange={setImages} maxCount={5} />
             <span className="field__hint">
               必传。头像、店招和海报都会参考上传的产品图，不再沿用已生成头像
+            </span>
+          </div>
+
+          <div className="field">
+            <label className="field__label">参考设计风格图（选填）</label>
+            <ImageUpload
+              images={styleImages}
+              onChange={setStyleImages}
+              maxCount={1}
+              disabled={busy}
+              dropzoneTitle="点击、拖拽或 Ctrl+V 粘贴参考设计风格图至此"
+              compressedLabel="风格参考总"
+            />
+            <span className="field__hint">
+              {styleImages.length > 0
+                ? "头像、店招、海报都会照这张图的配色、字体、装饰和版式来设计；菜品仍用上面的产品图，这张图里的店名、文案和 LOGO 不会照搬"
+                : "不传就按原来的方式设计。想做成某套已有图的风格时，上传 1 张那套图（头像、店招或海报都行）"}
             </span>
           </div>
 

@@ -35,6 +35,8 @@ const message = (reason: unknown) => reason instanceof Error ? reason.message : 
 /** 动图制作里一个店铺（店铺1–店铺10）的全部状态；生成时进全局排队，一次只做一张。 */
 export default function useAnimationStore(userId: string, storeKey: string, shared: AnimationShared) {
   const [items, setItems] = useState<AnimationItem[]>([]);
+  // 这个店铺标签对应的店铺名（用户 2026-12-09 要求），显示在标签上并写进动图标题
+  const [shopName, setShopName] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [sharedStyle, setSharedStyle] = useState<AnimationStyle>(ANIMATION_STYLES[0].id);
   const [styleScope, setStyleScope] = useState<"all" | "one">("all");
@@ -54,7 +56,7 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
   const video = useVideoAnimation(userId, (result) => {
     shared.addResult(result);
     setCurrent(result);setFinished(true);
-  }, shared.queue, shared.queueState, storeKey);
+  }, shared.queue, shared.queueState, storeKey, shopName);
   const working = useRef(false);
   const cancelled = useRef(false);
   const dropTicket = useRef<(() => void) | null>(null);
@@ -91,7 +93,7 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
   const setFormat = (value: AnimationFormat) => { setFormatState(value);resetDone(); };
   const setDuration = (value: number) => { setDurationState(value);resetDone(); };
 
-  async function runLocal(item: AnimationItem, itemStyle: AnimationStyle, label: string): Promise<AnimationResult> {
+  async function runLocal(item: AnimationItem, itemStyle: AnimationStyle, label: string, shop: string): Promise<AnimationResult> {
     const size = canvasSize(item.image, ratio);
     const canvas = document.createElement("canvas");
     try {
@@ -111,7 +113,7 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
       }
       if (cancelled.current) throw new StopQueue("已取消制作");
       if (mounted.current) setQueueStatus(`${label}正在压缩并检查比例、时长和体积…`);
-      const result = await ensureTauriInvoke()<AnimationResult>("finish_product_animation", { id, title: animationTitle(item.name) });
+      const result = await ensureTauriInvoke()<AnimationResult>("finish_product_animation", { id, title: animationTitle(item.name, shop) });
       const errors = validateAnimation(result.media);
       if (errors.length) throw new Error(errors.join("；"));
       if (mounted.current) setProgress(100);
@@ -123,7 +125,7 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
   }
 
   /** Generates every unfinished item of this store one after another, once the store's turn comes. */
-  async function runBatch(queue: AnimationItem[]) {
+  async function runBatch(queue: AnimationItem[], shop: string) {
     const failures: string[] = [];
     for (const [index, item] of queue.entries()) {
       if (cancelled.current || !mounted.current) break;
@@ -131,7 +133,7 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
       const label = queue.length > 1 ? `第 ${index + 1}/${queue.length} 张：` : "";
       setSelectedKey(item.key);setCurrent(null);setProgress(0);updateItem(item.key, { status: "running", error: undefined });
       try {
-        const result = await runLocal(item, itemStyle, label);
+        const result = await runLocal(item, itemStyle, label, shop);
         if (!live()) return;
         updateItem(item.key, { status: "done", result });
         shared.addResult(result);
@@ -152,7 +154,8 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
     const unfinished = items.filter((item) => item.status !== "done");
     const queue = unfinished.length ? unfinished : items;
     working.current = true;cancelled.current = false;setBusy(true);setProgress(0);setError("");setCurrent(null);
-    const ticket = shared.queue.run(storeKey, () => runBatch(queue));
+    const shop = shopName;
+    const ticket = shared.queue.run(storeKey, () => runBatch(queue, shop));
     dropTicket.current = ticket.drop;
     try {
       await ticket.promise;
@@ -194,7 +197,7 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
 
   useEffect(() => {
     mounted.current = true;
-    setCurrent(null);setItems([]);setSelectedKey(null);setBusy(false);setFinished(false);
+    setCurrent(null);setItems([]);setSelectedKey(null);setBusy(false);setFinished(false);setShopName("");
     return () => {
       mounted.current = false;cancelled.current = true;sourceSequence.current++;dropTicket.current?.();
       if (session.current) void ensureTauriInvoke()("cancel_product_animation", { id: session.current });
@@ -258,7 +261,7 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
     if (selected?.key === key) { setSelectedKey(null);setCurrent(null); }
   }
 
-  return { storeKey, mode, setMode, video, source, style, setStyle, sharedStyle, styleScope, setStyleScope, ratio, setRatio, format, setFormat, duration, setDuration,
+  return { storeKey, shopName, setShopName, mode, setMode, video, source, style, setStyle, sharedStyle, styleScope, setStyleScope, ratio, setRatio, format, setFormat, duration, setDuration,
     busy, queued, loadingSource, progress, queueStatus: queued ? `排队中：前面还有 ${ahead} 个店铺，轮到后自动开始` : queueStatus, error, setError,
     current, setCurrent, finished, size, loadSource, openSource, generate, cancel, items, selectedKey: selected?.key ?? null, selectItem, removeItem, downloadAll, resetAfterClear, patchResult };
 }

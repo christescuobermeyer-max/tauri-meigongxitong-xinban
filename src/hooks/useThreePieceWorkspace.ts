@@ -18,6 +18,11 @@ import { saveGeneratedAsset } from "../lib/save-generated-asset";
 import { saveGeneratedAssetsBatch } from "../lib/save-generated-assets-batch";
 import { getShowcaseBatchFile, saveThreePieceShowcase } from "../lib/three-piece-showcase-files";
 import {
+  buildThreePieceStylePrompt,
+  buildThreePieceStylePromptConfig,
+  resolveThreePieceStyleReferenceImages,
+} from "../lib/three-piece-style-reference";
+import {
   emptyItem,
   isBusyStatus,
   markFailedItem,
@@ -62,6 +67,8 @@ export default function useThreePieceWorkspace(options: Options) {
   const [brandStyle, setBrandStyle] = useState<BrandStyle | "">("");
   const [selectedKinds, setSelectedKinds] = useState<ThreePieceSelection>(DEFAULT_THREE_PIECE_SELECTION);
   const [images, setImages] = useState<UploadedImage[]>([]);
+  // 选填的参考设计风格图（1 张），三件套都参照它的设计风格
+  const [styleImages, setStyleImages] = useState<UploadedImage[]>([]);
   const [avatar, setAvatar] = useState<GenerationItem>(emptyItem("avatar"));
   const [storefront, setStorefront] = useState<GenerationItem>(emptyItem("storefront"));
   const [poster, setPoster] = useState<GenerationItem>(emptyItem("poster"));
@@ -97,7 +104,47 @@ export default function useThreePieceWorkspace(options: Options) {
   }
 
   async function syncImagesToOss() {
-    return await syncImagesWithOss(images, setImages);
+    const syncedImages = await syncImagesWithOss(images, setImages);
+    const syncedStyleImages = await syncImagesWithOss(styleImages, setStyleImages);
+    return { syncedImages, syncedStyleImages };
+  }
+
+  /** 传了参考设计风格图时，第 1 张参考图换成风格图，提示词加风格说明。 */
+  function buildStyleOptions(
+    kind: ThreePieceAssetKind,
+    sourceImages: UploadedImage[],
+    syncedStyleImages: UploadedImage[],
+    snapshot: {
+      shopName: string;
+      avatarMode: AvatarReferenceMode;
+      avatarCategory: string;
+      themeColor: ThemeColor | "";
+      brandStyle: BrandStyle | "";
+    }
+  ) {
+    const referenceImages = resolveThreePieceStyleReferenceImages(
+      kind,
+      syncedStyleImages,
+      sourceImages,
+      snapshot.avatarMode
+    );
+    if (!referenceImages) return {};
+    const requestOptions = {
+      kind,
+      shopName: snapshot.shopName,
+      platform: THREE_PIECE_PLATFORM,
+      avatarMode: snapshot.avatarMode,
+      avatarCategory: snapshot.avatarCategory,
+      appearance: {
+        themeColor: snapshot.themeColor || undefined,
+        brandStyle: snapshot.brandStyle || undefined,
+      },
+    };
+    return {
+      referenceImages,
+      promptOverride: buildThreePieceStylePrompt(requestOptions),
+      promptConfig: buildThreePieceStylePromptConfig(requestOptions),
+    };
   }
 
   function recordResult(kind: AssetKind, result: RunOneResult, shopNameSnapshot: string) {
@@ -139,8 +186,9 @@ export default function useThreePieceWorkspace(options: Options) {
     onToast(`正在上传参考图到 OSS，随后会生成${formatThreePieceKindList(snapshot.selectedAssetKinds)}…`, "info");
 
     let syncedImages: UploadedImage[];
+    let syncedStyleImages: UploadedImage[];
     try {
-      syncedImages = await syncImagesToOss();
+      ({ syncedImages, syncedStyleImages } = await syncImagesToOss());
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       for (const kind of snapshot.selectedAssetKinds) {
@@ -174,7 +222,11 @@ export default function useThreePieceWorkspace(options: Options) {
     } as const;
 
     for (const [index, kind] of snapshot.selectedAssetKinds.entries()) {
-      const result = await runOneGeneration({ ...baseOptions, kind });
+      const result = await runOneGeneration({
+        ...baseOptions,
+        ...buildStyleOptions(kind, syncedImages, syncedStyleImages, snapshot),
+        kind,
+      });
       if (!result) {
         for (const pendingKind of snapshot.selectedAssetKinds.slice(index + 1)) {
           markFailedItem(
@@ -206,9 +258,11 @@ export default function useThreePieceWorkspace(options: Options) {
     };
 
     let syncedImages = images;
-    if (kind === "avatar") {
+    let syncedStyleImages = styleImages;
+    // 风格图三张都要用，所以传了风格图时店招、海报重试也要先确认已上传
+    if (kind === "avatar" || styleImages.length > 0) {
       try {
-        syncedImages = await syncImagesToOss();
+        ({ syncedImages, syncedStyleImages } = await syncImagesToOss());
       } catch (error: unknown) {
         onToast(
           `上传参考图到 OSS 失败：${error instanceof Error ? error.message : String(error)}`,
@@ -219,6 +273,7 @@ export default function useThreePieceWorkspace(options: Options) {
     }
 
     const result = await runOneGeneration({
+      ...buildStyleOptions(kind, syncedImages, syncedStyleImages, snapshot),
       kind,
       sourceImages: syncedImages,
       setters,
@@ -327,6 +382,8 @@ export default function useThreePieceWorkspace(options: Options) {
     toggleSelectedKind,
     images,
     setImages,
+    styleImages,
+    setStyleImages,
     avatar,
     storefront,
     poster,

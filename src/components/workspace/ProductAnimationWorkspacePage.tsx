@@ -68,7 +68,7 @@ export default function ProductAnimationWorkspacePage({ workspace: animation }: 
   const storeTabs = animation.stores.map((store, index) => {
     const running = animation.queueState.running === store.storeKey;
     const waiting = store.busy || store.video.busy;
-    return { label: ANIMATION_STORE_LABELS[index], shopName: "", busy: waiting, status: running ? "制作中" : waiting ? "排队中" : store.finished ? "已完成" : "" };
+    return { label: ANIMATION_STORE_LABELS[index], shopName: store.shopName.trim(), busy: waiting, status: running ? "制作中" : waiting ? "排队中" : store.finished ? "已完成" : "" };
   });
   const uploadLocked = busy || workspace.loadingSource;
   const items = workspace.items;
@@ -127,9 +127,14 @@ export default function ProductAnimationWorkspacePage({ workspace: animation }: 
     </header>
 
     <MultiStoreTabs tabs={storeTabs} active={animation.active} onChange={animation.setActive} />
+    <label className="pa-shop">
+      <span className="pa-shop__label">{ANIMATION_STORE_LABELS[animation.active]} 店铺名称</span>
+      <input className="input" placeholder="例如：阿牛黄焖鸡米饭（火车站店）" value={workspace.shopName} maxLength={40} onChange={(event) => workspace.setShopName(event.target.value)} />
+      <small>选填。填了会显示在上方店铺标签上，做好的动图记录也会带上店名</small>
+    </label>
     {animation.queueState.running && <p className="pa-mode-tip" role="status">
       <IconHourglass width={14} height={14} aria-hidden="true" />
-      <span>为避免电脑卡顿，动图一次只做一张：正在制作 <strong>{ANIMATION_STORE_LABELS[animation.stores.findIndex((store) => store.storeKey === animation.queueState.running)]}</strong>{animation.queueState.waiting.length ? `，还有 ${animation.queueState.waiting.length} 个店铺排队，做完自动接着做` : ""}</span>
+      <span>为避免电脑卡顿，动图一次只做一张：正在制作 <strong>{(() => { const index = animation.stores.findIndex((store) => store.storeKey === animation.queueState.running);const name = animation.stores[index]?.shopName.trim();return name ? `${ANIMATION_STORE_LABELS[index]}（${name}）` : ANIMATION_STORE_LABELS[index]; })()}</strong>{animation.queueState.waiting.length ? `，还有 ${animation.queueState.waiting.length} 个店铺排队，做完自动接着做` : ""}</span>
     </p>}
 
     <div className="pa-modes" role="tablist" aria-label="制作方式">{MODES.map(({ id, title, hint, icon: Icon }) => (

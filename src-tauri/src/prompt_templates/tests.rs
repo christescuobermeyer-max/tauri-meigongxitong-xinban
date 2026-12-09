@@ -108,3 +108,46 @@ fn missing_template_variable_fails_fast() {
     .expect_err("missing variable should fail");
     assert!(error.contains("missing"));
 }
+
+#[test]
+fn three_piece_style_reference_clause_only_when_requested() {
+    let file = PromptTemplateFile {
+        templates: HashMap::from([(
+            "storefront".to_string(),
+            "{{styleReferenceClause}}输入的店铺名：{{shop}}。".to_string(),
+        )]),
+        theme_color_hints: HashMap::new(),
+        brand_style_hints: HashMap::new(),
+        detail_page_types: Vec::new(),
+    };
+    let with_style = render_prompt(&file, &PromptRenderRequest {
+        key: "storefront".to_string(),
+        variables: json!({ "shopName": "测试店", "styleReference": true }),
+    }).expect("渲染风格参考提示词");
+    assert!(with_style.starts_with("本次请求的第1张参考图是参考设计风格图"));
+    assert!(with_style.ends_with("输入的店铺名：测试店。"));
+
+    let default = render_prompt(&file, &PromptRenderRequest {
+        key: "storefront".to_string(),
+        variables: json!({ "shopName": "测试店" }),
+    }).expect("渲染默认提示词");
+    assert_eq!(default, "输入的店铺名：测试店。");
+}
+
+#[test]
+fn repo_three_piece_templates_render_style_reference() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../prompt-templates/generation-prompts.json");
+    let store = PromptTemplateStore::from_path(path);
+    for key in ["avatar.category", "avatar.image", "storefront", "poster"] {
+        let rendered = store.render(&PromptRenderRequest {
+            key: key.to_string(),
+            variables: json!({ "shopName": "测试店", "category": "盖浇饭", "styleReference": true }),
+        }).expect("渲染仓库模板");
+        assert!(rendered.starts_with("本次请求的第1张参考图是参考设计风格图"), "{key}");
+        let plain = store.render(&PromptRenderRequest {
+            key: key.to_string(),
+            variables: json!({ "shopName": "测试店", "category": "盖浇饭" }),
+        }).expect("渲染仓库模板");
+        assert!(plain.starts_with("输入的店铺名：测试店。"), "{key}");
+    }
+}

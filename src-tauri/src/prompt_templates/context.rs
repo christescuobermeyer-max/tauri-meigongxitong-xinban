@@ -77,6 +77,16 @@ pub(super) fn build_context(file: &PromptTemplateFile, req: &PromptRenderRequest
             String::new()
         },
     );
+    // 三件套参考设计风格图（2026-12-09），须与 src/lib/three-piece-style-reference.ts 逐字一致
+    let style_reference = bool_var(&req.variables, "styleReference").unwrap_or(false);
+    context.insert(
+        "styleReferenceClause".to_string(),
+        if style_reference {
+            "本次请求的第1张参考图是参考设计风格图，第2张参考图才是产品图；下文所说的“上传的产品图”都只指第2张产品图，不包括第1张。最终画面的整体设计风格必须以第1张参考设计风格图为准：沿用它的配色方向、背景氛围、字体设计风格、装饰元素、光影质感和版式结构，让人一眼能看出和第1张图是同一套设计风格；下文关于摄影风格和构图的描述只作补充，与第1张图冲突时以第1张图为准。第1张图只学设计风格，不能照搬其中的食物、店铺名、LOGO、文案和水印：画面中的食物必须来自第2张产品图，文字只写本店店铺名和围绕本店自拟的文案。画布比例按下文要求，不要沿用第1张图的比例。".to_string()
+        } else {
+            String::new()
+        },
+    );
 
     add_package_context(&mut context, &req.variables);
     add_detail_page_context(&mut context, file, &req.variables);

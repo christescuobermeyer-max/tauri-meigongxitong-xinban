@@ -117,7 +117,7 @@ for (const source of pageSources.values()) {
 }
 
 const selectedQueueIndex = threePieceWorkspace.indexOf("queueGenerationItems(selectedAssetKinds, setters)");
-const ossSyncIndex = threePieceWorkspace.indexOf("syncedImages = await syncImagesToOss()");
+const ossSyncIndex = threePieceWorkspace.indexOf("({ syncedImages, syncedStyleImages } = await syncImagesToOss())");
 ok(selectedQueueIndex >= 0, "三件套应只把本次选中项置为 queued");
 ok(ossSyncIndex >= 0, "三件套仍应在生成前同步参考图 OSS");
 ok(

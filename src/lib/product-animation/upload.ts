@@ -2,8 +2,12 @@ import { callBackendGateway } from "../desktop/gateway";
 import { ensureTauriInvoke } from "../desktop/invoke";
 import type { AnimationResult } from "./desktop";
 
-/** Name shown for an animation: file or video name without its extension. */
-export const animationTitle = (name: string) => name.replace(/\.(png|jpe?g|webp|mp4|mov|m4v|mkv|webm|avi)$/i, "").trim().slice(0, 60);
+/** Name shown for an animation: file or video name without its extension, prefixed with the store name when one was filled in. */
+export function animationTitle(name: string, shopName = "") {
+  const base = name.replace(/\.(png|jpe?g|webp|mp4|mov|m4v|mkv|webm|avi)$/i, "").trim();
+  const shop = shopName.trim();
+  return (shop ? `${shop}｜${base}` : base).slice(0, 60);
+}
 
 /**
  * Stores a finished local animation in OSS through the gateway (which validates it again),

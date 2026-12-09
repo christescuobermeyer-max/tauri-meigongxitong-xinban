@@ -28,6 +28,10 @@ deepEqual(page.items[0], { id: "a", displayName: "未知账号", title: "视频�
 equal(animationTitle("IMG_2041.MOV"), "IMG_2041");
 equal(animationTitle("招牌牛肉面.png"), "招牌牛肉面");
 equal(animationTitle("抖音 · 价格12.99"), "抖音 · 价格12.99");
+// 填了店铺名时标题带上店名（用户 2026-12-09 要求），总长仍不超过 60 字。
+equal(animationTitle("招牌牛肉面.png", " 阿牛面馆 "), "阿牛面馆｜招牌牛肉面");
+equal(animationTitle("招牌牛肉面.png", "  "), "招牌牛肉面");
+equal(animationTitle("菜".repeat(70), "店").length, 60);
 
 // Download names: the title, made safe for Windows; untitled clips fall back to 视频动图.
 equal(showcaseFileName({ title: "抖音 · 招牌牛肉面", format: "gif" }), "抖音 · 招牌牛肉面.gif");
