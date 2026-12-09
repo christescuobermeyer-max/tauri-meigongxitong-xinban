@@ -30,7 +30,7 @@ export function resolveGenerationSize(
   if (kind === "poster") {
     if (line === "line2") return YUNWU_POSTER_SIZE;
     if (line === "line4" || line === "line6") return MANXIAOBAI_WIDE_SIZE;
-    if (line === "line7" || line === "line8" || line === "line9" || line === "line10" || line === "line11") return NOVAEWORLD_POSTER_SIZE;
+    if (line === "line7" || line === "line8" || line === "line9" || line === "line10" || line === "line11" || line === "line12") return NOVAEWORLD_POSTER_SIZE;
     return currentPlatform.poster.sourceLabel;
   }
   if (kind === "detail_page") return DETAIL_PAGE_GENERATION_SIZE;

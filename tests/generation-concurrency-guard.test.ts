@@ -61,6 +61,7 @@ ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE8_LIMIT", 8)'), "lin
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE9_LIMIT", 8)'), "line9 (tk1688) 默认上限应为 8");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE10_LIMIT", 8)'), "line10 (tk1688 第二个 Key) 默认上限应为 8");
 ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE11_LIMIT", 8)'), "line11 (tk1688 第三个 Key) 默认上限应为 8");
+ok(gateway.includes('read_limit_env("GATEWAY_GENERATION_LINE12_LIMIT", 8)'), "line12 (tk1688 第四个 Key) 默认上限应为 8");
 
 // 限流器单测覆盖：全局/线路/释放/排除
 ok(limiter.includes("release_frees_capacity_for_next_request"), "限流器应覆盖释放容量");
@@ -88,16 +89,16 @@ ok(
   gateway.includes('&["line2", "line3"],  // Zikl') &&
     gateway.includes('&["line4", "line6"],  // 漫小白 manxiaobai') &&
     gateway.includes('&["line7", "line8"],  // novaeworld') &&
-    gateway.includes('&["line9", "line10", "line11"], // tk1688') &&
+    gateway.includes('&["line9", "line10", "line11", "line12"], // tk1688') &&
     gateway.includes("exclude_same_provider_lines(&mut tried_lines, line)"),
-  "同一服务商的线路（2/3、4/6、7/8、9/10/11）任一失败后应整组排除，重试必须换其他服务商"
+  "同一服务商的线路（2/3、4/6、7/8、9/10/11/12）任一失败后应整组排除，重试必须换其他服务商"
 );
 
 // 前端约束：
-//   - 保留账号级"前端账号锁"，上限为 10（防止误触一次性几十个请求）
+//   - 保留账号级"前端账号锁"，上限为 15（防止误触一次性几十个请求；2026-12-09 从 10 调到 15）
 //   - 服务端 GATEWAY_GENERATION_USER_LIMIT=5 的硬限制还在，前端 10 只是 UI 缓冲
 //   - 各 slot 仍维护自己的 busy（防止同一 slot 重复点击）
-ok(useGenerationWorkspace.includes("FRONTEND_GENERATION_USER_LIMIT = 10"), "前端账号并发上限应为 10");
+ok(useGenerationWorkspace.includes("FRONTEND_GENERATION_USER_LIMIT = 15"), "前端账号并发上限应为 15");
 ok(useGenerationWorkspace.includes("generationCapacityFull"), "前端应暴露 generationCapacityFull 以禁用满载后的提交");
 ok(useGenerationWorkspace.includes("generationTaskLimit"), "前端应暴露 generationTaskLimit 以显示进度");
 ok(workspacePages.includes("CapacityNotice"), "WorkspacePages 应渲染账号并发满载提示");

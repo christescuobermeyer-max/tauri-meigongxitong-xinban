@@ -29,8 +29,8 @@ ok(!/ImageApiLine::Line1\b/.test(validation), "Rust 请求校验不应再允许�
 
 ok(!limiter.includes('"line1"'), "自动分配限流器不应再包含 line1");
 ok(
-  limiter.includes('AUTO_GENERATION_LINES: [&str; 10] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10", "line11"]'),
-  "自动分配候选应只保留 line2-line11"
+  limiter.includes('AUTO_GENERATION_LINES: [&str; 11] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10", "line11", "line12"]'),
+  "自动分配候选应只保留 line2-line12"
 );
 ok(!gateway.includes("GATEWAY_GENERATION_LINE1_LIMIT"), "网关不应再配置 line1 并发上限");
 ok(!/ImageApiLine::Line1\b/.test(gateway), "网关不应再有 line1 手动路径");
@@ -39,8 +39,8 @@ ok(!backendHealth.includes('"line1"'), "网关健康状态不应再初始化 lin
 ok(!frontendHealth.includes('"line1"'), "前端线路健康状态不应再初始化 line1");
 ok(!adminMonitor.includes("fallback"), "后台网关实时监控不应再展示 line1 fallback 标记");
 ok(
-  frontendTypes.includes('export type GenerationLine = "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11";'),
-  "前端运行态生图线路类型应只允许 line2-line11"
+  frontendTypes.includes('export type GenerationLine = "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11" | "line12";'),
+  "前端运行态生图线路类型应只允许 line2-line12"
 );
 ok(
   frontendTypes.includes('export type HistoricalGenerationLine = "line1" | GenerationLine;'),

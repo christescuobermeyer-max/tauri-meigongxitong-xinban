@@ -9,7 +9,7 @@ ok(provider.includes('const LINE11_MODEL: &str = "gpt-image-2.5";'), "线路11�
 ok(provider.includes('const LINE11_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE11_API_KEY"];'), "线路11应读取 IMAGE_2_LINE11_API_KEY");
 ok(/ImageApiLine::Line11 => ImageProvider \{\s+api_url: LINE9_API_URL,\s+edit_api_url: Some\(LINE9_EDIT_API_URL\),\s+model: LINE11_MODEL,/.test(provider), "线路11应沿用线路9的接口");
 ok(read("src-tauri/src/gateway_bin/gateway/generation/permits.rs").includes('read_limit_env("GATEWAY_GENERATION_LINE11_LIMIT", 8)'), "线路11默认并发应为 8");
-ok(read("src-tauri/src/gateway_bin/gateway/generation/retry_policy.rs").includes('&["line9", "line10", "line11"], // tk1688'), "线路11和线路9/10同属 tk1688，失败时整组排除");
+ok(read("src-tauri/src/gateway_bin/gateway/generation/retry_policy.rs").includes('&["line9", "line10", "line11", "line12"], // tk1688'), "线路11和线路9/10同属 tk1688，失败时整组排除");
 const billing = read("src-tauri/src/api_key_billing.rs");
 ok(billing.includes('"line11" => Ok(ApiKeyBillingConfig') && billing.includes("TK1688_LINE11_API_KEY_ENV_KEYS"), "线路11余额应用自己的 Key 查 tk1688 billing");
 ok(read("src/lib/balance.ts").includes('{ id: "line11", name: "线路11（tk1688）", consoleUrl: "https://tk1688.com", balanceMode: "api_key", supported: true }'), "余额监控应有线路11");

@@ -1,6 +1,6 @@
 export type Platform = "meituan" | "taobao";
 export type AvatarReferenceMode = "category" | "image";
-export type GenerationLine = "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11";
+export type GenerationLine = "line2" | "line3" | "line4" | "line5" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11" | "line12";
 export type HistoricalGenerationLine = "line1" | GenerationLine;
 
 export interface RemotePromptConfig {

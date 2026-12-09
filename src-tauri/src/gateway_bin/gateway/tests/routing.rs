@@ -10,9 +10,10 @@ fn failure_excludes_every_line_of_the_same_provider() {
         (ImageApiLine::Line6, &["line4", "line6"][..]),
         (ImageApiLine::Line7, &["line7", "line8"][..]),
         (ImageApiLine::Line8, &["line7", "line8"][..]),
-        (ImageApiLine::Line9, &["line9", "line10", "line11"][..]),
-        (ImageApiLine::Line10, &["line9", "line10", "line11"][..]),
-        (ImageApiLine::Line11, &["line9", "line10", "line11"][..]),
+        (ImageApiLine::Line9, &["line9", "line10", "line11", "line12"][..]),
+        (ImageApiLine::Line10, &["line9", "line10", "line11", "line12"][..]),
+        (ImageApiLine::Line11, &["line9", "line10", "line11", "line12"][..]),
+        (ImageApiLine::Line12, &["line9", "line10", "line11", "line12"][..]),
     ] {
         let mut tried_lines = HashSet::from([failed.as_str().to_string()]);
         assert!(exclude_same_provider_lines(&mut tried_lines, failed).is_some());

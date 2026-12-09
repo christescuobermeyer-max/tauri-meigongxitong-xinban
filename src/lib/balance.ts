@@ -24,6 +24,7 @@ export const BALANCE_LINES: BalanceLineDef[] = [
   { id: "line9", name: "线路9（tk1688）", consoleUrl: "https://tk1688.com", balanceMode: "api_key", supported: true },
   { id: "line10", name: "线路10（tk1688）", consoleUrl: "https://tk1688.com", balanceMode: "api_key", supported: true },
   { id: "line11", name: "线路11（tk1688）", consoleUrl: "https://tk1688.com", balanceMode: "api_key", supported: true },
+  { id: "line12", name: "线路12（tk1688）", consoleUrl: "https://tk1688.com", balanceMode: "api_key", supported: true },
 ];
 
 /** balance_fetch 命令的成功结果 */

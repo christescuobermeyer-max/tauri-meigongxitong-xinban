@@ -8,8 +8,8 @@ import { useWorkspaceSlots } from "./generation/useWorkspaceSlots";
 
 export type { WorkspaceTab } from "../lib/workspace-catalog";
 
-// 前端账号最多允许 10 个任务，额外提交等待现有任务完成。
-const FRONTEND_GENERATION_USER_LIMIT = 10;
+// 前端账号最多允许 15 个任务（2026-12-09 随服务器账号上限一起从 10 调到 15），额外提交等待现有任务完成。
+const FRONTEND_GENERATION_USER_LIMIT = 15;
 
 export default function useGenerationWorkspace({ userId }: { userId: string }) {
   const toast = useToast();

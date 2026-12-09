@@ -67,6 +67,8 @@ pub(crate) fn build_generation_limiter() -> GatewayLimiter {
             ("line10", read_limit_env("GATEWAY_GENERATION_LINE10_LIMIT", 8)),
             // line11 = tk1688 第三个 Key（域名同 line9，模型 gpt-image-2.5），并发 = 8
             ("line11", read_limit_env("GATEWAY_GENERATION_LINE11_LIMIT", 8)),
+            // line12 = tk1688 第四个 Key（域名同 line9，模型 gpt-image-2.6-flare），并发 = 8
+            ("line12", read_limit_env("GATEWAY_GENERATION_LINE12_LIMIT", 8)),
         ]),
     )
 }

@@ -20,7 +20,7 @@ pub const RED_FAILURE_STREAK: usize = 5;
 pub const GREEN_MAX_MS: u64 = 150_000;
 pub const STALE_AFTER_SECS: u64 = 300;
 
-const LINES: [&str; 10] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10", "line11"];
+const LINES: [&str; 11] = ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10", "line11", "line12"];
 
 #[derive(Debug, Clone)]
 struct Sample {

@@ -7,7 +7,7 @@ pub(crate) const PROVIDER_LINE_GROUPS: [&[&str]; 4] = [
     &["line2", "line3"],  // Zikl
     &["line4", "line6"],  // 漫小白 manxiaobai
     &["line7", "line8"],  // novaeworld
-    &["line9", "line10", "line11"], // tk1688
+    &["line9", "line10", "line11", "line12"], // tk1688
 ];
 
 /// 把失败线路所属服务商的全部线路加入排除集合；返回该组（单独一家时返回 None）。

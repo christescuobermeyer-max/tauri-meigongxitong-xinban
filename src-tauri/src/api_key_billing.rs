@@ -35,6 +35,7 @@ const TK1688_BILLING_SUBSCRIPTION_URL: &str = "https://api.tk1688.com/v1/dashboa
 const TK1688_BILLING_USAGE_URL: &str = "https://api.tk1688.com/v1/dashboard/billing/usage";
 const TK1688_LINE10_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE10_API_KEY"];
 const TK1688_LINE11_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE11_API_KEY"];
+const TK1688_LINE12_API_KEY_ENV_KEYS: [&str; 1] = ["IMAGE_2_LINE12_API_KEY"];
 
 #[derive(Clone, Copy)]
 struct ApiKeyBillingConfig {
@@ -47,7 +48,7 @@ struct ApiKeyBillingConfig {
 }
 
 pub fn supports_api_key_billing_line(line: &str) -> bool {
-    matches!(line, "line2" | "line3" | "line4" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11")
+    matches!(line, "line2" | "line3" | "line4" | "line6" | "line7" | "line8" | "line9" | "line10" | "line11" | "line12")
 }
 
 fn api_key_billing_config(line: &str) -> Result<ApiKeyBillingConfig, String> {
@@ -123,6 +124,14 @@ fn api_key_billing_config(line: &str) -> Result<ApiKeyBillingConfig, String> {
             usage_url: TK1688_BILLING_USAGE_URL,
             unit_symbol: "¤",
             display_name: "线路11 tk1688 API Key",
+        }),
+        "line12" => Ok(ApiKeyBillingConfig {
+            provider_label: "tk1688（线路12）",
+            api_key_env_keys: &TK1688_LINE12_API_KEY_ENV_KEYS,
+            subscription_url: TK1688_BILLING_SUBSCRIPTION_URL,
+            usage_url: TK1688_BILLING_USAGE_URL,
+            unit_symbol: "¤",
+            display_name: "线路12 tk1688 API Key",
         }),
         _ => Err(format!("线路 {line} 不支持 API Key billing 余额查询")),
     }

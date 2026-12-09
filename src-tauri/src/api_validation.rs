@@ -59,7 +59,7 @@ fn is_supported_size_for_line(req: &GenerateRequest) -> bool {
             req.size.as_str(),
             "1024x1024" | "1024x1536" | "1536x1024" | "21:9" | "3:4"
         ),
-        ImageApiLine::Line7 | ImageApiLine::Line8 | ImageApiLine::Line9 | ImageApiLine::Line10 | ImageApiLine::Line11 => matches!(
+        ImageApiLine::Line7 | ImageApiLine::Line8 | ImageApiLine::Line9 | ImageApiLine::Line10 | ImageApiLine::Line11 | ImageApiLine::Line12 => matches!(
             req.size.as_str(),
             "1024x1024" | "1024x1536" | "1536x1024" | "1792x768"
         ),

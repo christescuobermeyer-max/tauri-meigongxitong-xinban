@@ -209,6 +209,7 @@ function getGenerationLineLabel(
   if (line === "line9") return "线路9";
   if (line === "line10") return "线路10";
   if (line === "line11") return "线路11";
+  if (line === "line12") return "线路12";
   return kind === "picture_wall" ? "专用接口" : "未知线路";
 }
 

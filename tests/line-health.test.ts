@@ -79,10 +79,10 @@ equal(mod.formatLastSeen("2026-05-15T11:59:30Z", baseNow), "30 秒前");
 equal(mod.formatLastSeen("2026-05-15T11:55:00Z", baseNow), "5 分钟前");
 equal(mod.formatLastSeen("2026-05-15T09:00:00Z", baseNow), "3 小时前");
 
-// emptyLineHealthMap 10 条运行线路全 unknown
+// emptyLineHealthMap 11 条运行线路全 unknown
 const empty = mod.emptyLineHealthMap();
-equal(Object.keys(empty).length, 10);
-for (const line of ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10", "line11"]) {
+equal(Object.keys(empty).length, 11);
+for (const line of ["line2", "line3", "line4", "line5", "line6", "line7", "line8", "line9", "line10", "line11", "line12"]) {
   equal(empty[line].status, "unknown");
   equal(empty[line].latency_ms, null);
   equal(empty[line].sample_count, 0);
