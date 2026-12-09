@@ -106,9 +106,9 @@ function VideoCropStage({ video, crop, ratio, startMs, clipMs, playing, disabled
   </div>;
 }
 
-interface Props { workspace: VideoAnimationWorkspace; current: AnimationResult | null; saving: boolean; onDownload: (result: AnimationResult) => void; onReset: () => void; upload?: ReactNode }
+interface Props { workspace: VideoAnimationWorkspace; shopMissing: boolean; current: AnimationResult | null; saving: boolean; onDownload: (result: AnimationResult) => void; onReset: () => void; upload?: ReactNode }
 
-export default function VideoAnimationPanel({ workspace, current, saving, onDownload, onReset, upload }: Props) {
+export default function VideoAnimationPanel({ workspace, shopMissing, current, saving, onDownload, onReset, upload }: Props) {
   const { video, busy, ready, clipMs } = workspace;
   const [playing, setPlaying] = useState(true);
   const [currentMs, setCurrentMs] = useState(0);
@@ -162,9 +162,9 @@ export default function VideoAnimationPanel({ workspace, current, saving, onDown
       </Step>
 
       <div className="pa-cta">
-        <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!ready || locked} onClick={() => { onReset();void workspace.generate(); }}>
+        <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!ready || locked || shopMissing} onClick={() => { onReset();void workspace.generate(); }}>
           {busy ? <IconHourglass width={16} height={16} aria-hidden="true" /> : <IconScissors width={16} height={16} aria-hidden="true" />}
-          {busy ? (workspace.queued ? "排队等待中…" : "正在处理…") : "生成视频动图"}
+          {busy ? (workspace.queued ? "排队等待中…" : "正在处理…") : shopMissing ? "先填写店铺名称" : "生成视频动图"}
         </button>
         {busy && <button type="button" className="btn btn--secondary" onClick={workspace.cancel}>{workspace.queued ? "取消排队" : "取消"}</button>}
       </div>

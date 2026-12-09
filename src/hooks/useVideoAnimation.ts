@@ -118,6 +118,7 @@ export default function useVideoAnimation(userId: string, onResult: (result: Ani
 
   async function generate() {
     if (busy || !video || !crop || !video.width) return;
+    if (!shopName.trim()) { setError("请先填写店铺名称");return; }
     if (!hasAnimationDesktop()) { setError("请在桌面应用内生成和导出");return; }
     cancelled.current = false;setBusy(true);setError("");setProgress(0);setStatus("");
     const shop = shopName;

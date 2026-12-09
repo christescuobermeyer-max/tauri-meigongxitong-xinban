@@ -71,6 +71,9 @@ export default function ProductAnimationWorkspacePage({ workspace: animation }: 
     return { label: ANIMATION_STORE_LABELS[index], shopName: store.shopName.trim(), busy: waiting, status: running ? "制作中" : waiting ? "排队中" : store.finished ? "已完成" : "" };
   });
   const uploadLocked = busy || workspace.loadingSource;
+  // 店铺名称必填（用户 2026-12-09 要求），不填不让生成
+  const shopMissing = !workspace.shopName.trim();
+  const storeLabel = ANIMATION_STORE_LABELS[animation.active];
   const items = workspace.items;
   const multi = items.length > 1;
   const pendingCount = items.filter((item) => item.status !== "done").length;
@@ -127,32 +130,31 @@ export default function ProductAnimationWorkspacePage({ workspace: animation }: 
     </header>
 
     <MultiStoreTabs tabs={storeTabs} active={animation.active} onChange={animation.setActive} />
-    <label className="pa-shop">
-      <span className="pa-shop__label">{ANIMATION_STORE_LABELS[animation.active]} 店铺名称</span>
-      <input className="input" placeholder="例如：阿牛黄焖鸡米饭（火车站店）" value={workspace.shopName} maxLength={40} onChange={(event) => workspace.setShopName(event.target.value)} />
-      <small>选填。填了会显示在上方店铺标签上，做好的动图记录也会带上店名</small>
-    </label>
-    {animation.queueState.running && <p className="pa-mode-tip" role="status">
-      <IconHourglass width={14} height={14} aria-hidden="true" />
-      <span>为避免电脑卡顿，动图一次只做一张：正在制作 <strong>{(() => { const index = animation.stores.findIndex((store) => store.storeKey === animation.queueState.running);const name = animation.stores[index]?.shopName.trim();return name ? `${ANIMATION_STORE_LABELS[index]}（${name}）` : ANIMATION_STORE_LABELS[index]; })()}</strong>{animation.queueState.waiting.length ? `，还有 ${animation.queueState.waiting.length} 个店铺排队，做完自动接着做` : ""}</span>
-    </p>}
-
-    <div className="pa-modes" role="tablist" aria-label="制作方式">{MODES.map(({ id, title, hint, icon: Icon }) => (
-      <button key={id} type="button" role="tab" aria-selected={workspace.mode === id} disabled={anyBusy && workspace.mode !== id} className={`pa-mode${workspace.mode === id ? " is-active" : ""}`} onClick={() => workspace.setMode(id)}>
-        <span className="pa-mode__icon" aria-hidden="true"><Icon width={18} height={18} /></span>
-        <span className="pa-mode__text"><strong>{title}</strong><small>{hint}</small></span>
-      </button>))}
+    <div className="pa-setup">
+      <section className={`pa-box pa-shop${shopMissing ? " is-missing" : ""}`}>
+        <label className="pa-box__title" htmlFor="pa-shop-name">{storeLabel} 店铺名称<span className="pa-required">必填</span></label>
+        <input id="pa-shop-name" className="input pa-shop__input" placeholder="例如：阿牛黄焖鸡米饭（火车站店）" value={workspace.shopName} maxLength={40} onChange={(event) => workspace.setShopName(event.target.value)} />
+        <small className="pa-shop__hint">{shopMissing ? <><IconAlert width={13} height={13} aria-hidden="true" />先填店铺名称才能生成动图，填好后会显示在上方店铺标签上</> : <><IconCheck width={13} height={13} aria-hidden="true" />已填写，做好的动图标题会带上店名</>}</small>
+      </section>
+      <section className="pa-box pa-mode-box">
+        <div className="pa-modes" role="tablist" aria-label="制作方式">{MODES.map(({ id, title, hint, icon: Icon }) => (
+          <button key={id} type="button" role="tab" aria-selected={workspace.mode === id} disabled={anyBusy && workspace.mode !== id} className={`pa-mode${workspace.mode === id ? " is-active" : ""}`} onClick={() => workspace.setMode(id)}>
+            <span className="pa-mode__icon" aria-hidden="true"><Icon width={18} height={18} /></span>
+            <span className="pa-mode__text"><strong>{title}</strong><small>{hint}</small></span>
+          </button>))}
+        </div>
+        {(() => {
+          const here = MODES.find((entry) => entry.id === workspace.mode)!;
+          const other = MODES.find((entry) => entry.id !== workspace.mode)!;
+          return <p className="pa-mode-tip" role="note">
+            <IconStore width={14} height={14} aria-hidden="true" />
+            <span>适用：<strong>{here.stores}</strong>。{other.stores}请用<button type="button" disabled={anyBusy} onClick={() => workspace.setMode(other.id)}>「{other.title}」</button></span>
+          </p>;
+        })()}
+      </section>
     </div>
-    {(() => {
-      const here = MODES.find((entry) => entry.id === workspace.mode)!;
-      const other = MODES.find((entry) => entry.id !== workspace.mode)!;
-      return <p className="pa-mode-tip" role="note">
-        <IconStore width={14} height={14} aria-hidden="true" />
-        <span>适用：<strong>{here.stores}</strong>。{other.stores}请用<button type="button" disabled={anyBusy} onClick={() => workspace.setMode(other.id)}>「{other.title}」</button></span>
-      </p>;
-    })()}
 
-    {workspace.mode === "video" ? <VideoAnimationPanel workspace={workspace.video} current={current} saving={saving} onDownload={(result) => void download(result)} onReset={reset}
+    {workspace.mode === "video" ? <VideoAnimationPanel workspace={workspace.video} shopMissing={shopMissing} current={current} saving={saving} onDownload={(result) => void download(result)} onReset={reset}
       upload={current && <UploadStatus result={current} state={animation.uploads[current.id]} onUpload={animation.uploadResult} />} /> : <div className="pa-layout">
       <section className="pa-panel">
         <Step index={1} title={items.length ? `选择菜品图（${items.length}/${MAX_ANIMATION_ITEMS}）` : "选择菜品图"}>
@@ -209,9 +211,9 @@ export default function ProductAnimationWorkspacePage({ workspace: animation }: 
         {source && size?.adjusted && <p className="pa-note">原图按所选比例完整适配，不拉伸、不裁切。</p>}
 
         <div className="pa-cta">
-          <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!items.length || uploadLocked} onClick={() => { setSavedAll("");void workspace.generate(); }}>
+          <button type="button" className="btn btn--primary btn--lg btn--block" disabled={!items.length || uploadLocked || shopMissing} onClick={() => { setSavedAll("");void workspace.generate(); }}>
             {busy ? <IconHourglass width={16} height={16} aria-hidden="true" /> : <IconSparkles width={16} height={16} aria-hidden="true" />}
-            {busy ? (workspace.queued ? "排队等待中…" : "正在处理…") : multi ? (pendingCount ? `开始批量生成（${pendingCount} 张）` : "重新生成全部") : "生成合规动图"}
+            {busy ? (workspace.queued ? "排队等待中…" : "正在处理…") : shopMissing ? "先填写店铺名称" : multi ? (pendingCount ? `开始批量生成（${pendingCount} 张）` : "重新生成全部") : "生成合规动图"}
           </button>
           {busy && <button type="button" className="btn btn--secondary" onClick={workspace.cancel}>{workspace.queued ? "取消排队" : multi ? "停止" : "取消"}</button>}
         </div>

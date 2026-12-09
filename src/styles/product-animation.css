@@ -162,7 +162,7 @@
 .pa-card__body .btn { margin-top: 2px; }
 
 /* 制作方式切换 */
-.pa-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-width: 560px; margin-bottom: 10px; padding: 5px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-subtle); }
+.pa-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 5px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-subtle); }
 .pa-mode { display: flex; align-items: center; gap: 10px; padding: 9px 12px; text-align: left; font: inherit; color: var(--fg-muted); cursor: pointer; border: 1px solid transparent; border-radius: 10px; background: transparent;
   transition: background var(--duration-fast), color var(--duration-fast), box-shadow var(--duration-fast); }
 .pa-mode:hover:not(:disabled) { color: var(--fg); background: var(--bg-hover); }
@@ -175,9 +175,19 @@
 .pa-mode__text strong { font-size: 14px; font-weight: 600; }
 .pa-mode__text small { font-size: 12px; color: var(--fg-subtle); }
 
-.pa-shop { display: grid; grid-template-columns: auto minmax(0, 360px) auto; align-items: center; gap: 10px; margin: 0 0 16px; }
-.pa-shop__label { font-size: 13px; font-weight: 600; color: var(--fg); white-space: nowrap; }
-.pa-shop small { font-size: 12px; color: var(--fg-subtle); }
+/* 店铺名称 + 制作方式：两张卡片与下方左右两栏对齐 */
+.pa .multi-store-tabs { margin-bottom: 14px; }
+.pa-setup { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 18px; margin-bottom: 18px; }
+.pa-box { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); transition: border-color var(--duration), box-shadow var(--duration); }
+.pa-box__title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--fg); }
+.pa-required { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; background: var(--accent-grad); }
+.pa-shop__input.input { height: 44px; font-size: 15px; }
+.pa-shop__hint { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.5; color: var(--success); }
+.pa-shop__hint svg { flex: none; }
+.pa-shop.is-missing { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-sm); }
+.pa-shop.is-missing .pa-shop__hint { color: var(--accent); }
+.pa-mode-box { justify-content: center; }
+.pa-mode-box .pa-mode-tip { margin: 0; max-width: none; }
 .pa-mode-tip { display: flex; align-items: center; gap: 8px; max-width: 560px; margin: 0 0 16px; padding: 8px 12px; border-radius: 10px; font-size: 13px; color: var(--fg-muted); background: var(--accent-soft); }
 .pa-mode-tip svg { flex: none; color: var(--accent); }
 .pa-mode-tip strong { color: var(--fg); }
@@ -228,9 +238,9 @@ button.pa-drop:disabled { cursor: not-allowed; }
   .pa-style, .pa-card, .pa-card__media img { transition: none; }
   .pa-mode { transition: none; }
 }
-@media (max-width: 1100px) { .pa-layout { grid-template-columns: 380px minmax(0, 1fr); } .pa { padding: 16px; } .pa-styles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .pa-layout, .pa-setup { grid-template-columns: 380px minmax(0, 1fr); } .pa { padding: 16px; } .pa-styles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 880px) {
-  .pa-layout { grid-template-columns: 1fr; }
+  .pa-layout, .pa-setup { grid-template-columns: 1fr; }
   .pa-preview { position: static; }
   .pa-hero { flex-wrap: wrap; }
   .pa-hero__specs { justify-content: flex-start; width: 100%; }

@@ -150,6 +150,7 @@ export default function useAnimationStore(userId: string, storeKey: string, shar
 
   async function generate() {
     if (working.current || loadingSource || !items.length) return;
+    if (!shopName.trim()) { setError("请先填写店铺名称");return; }
     if (!hasAnimationDesktop()) { setError("请在桌面应用内生成和导出；浏览器可预览风格。");return; }
     const unfinished = items.filter((item) => item.status !== "done");
     const queue = unfinished.length ? unfinished : items;
