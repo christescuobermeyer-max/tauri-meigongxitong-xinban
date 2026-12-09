@@ -28,3 +28,6 @@ ok(hookSource.includes('invoke("discard_video_preview"'), "重置、换视频或
 const pageSource = read("src/components/video-signboard/VideoSignboardPage.tsx");
 ok(pageSource.includes("更改保存文件夹"), "页面应提供更改保存文件夹按钮");
 ok(pageSource.includes("changeExportFolder"), "按钮应绑定更改保存文件夹操作");
+// 保存位置常驻显示在页面里（用户 2026-12-09 要求），不再只是右上角的小按钮
+ok(pageSource.includes("video-signboard__save-path") && pageSource.includes("视频保存位置"), "页面应常驻显示视频保存位置");
+ok(pageSource.includes("{exportPath || \"还没有设置。"), "未设置时应提示先选一次文件夹");

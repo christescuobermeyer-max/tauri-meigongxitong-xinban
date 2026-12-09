@@ -55,20 +55,6 @@ export default function VideoSignboardPage() {
                 重新选择
               </button>
             ) : null}
-            <button className="btn btn--secondary btn--sm" type="button" onClick={openExportFolder} disabled={!exportPath}>
-              <IconFolder style={{ width: 13, height: 13 }} />
-              打开导出文件夹
-            </button>
-            <button
-              className="btn btn--secondary btn--sm"
-              type="button"
-              onClick={changeExportFolder}
-              disabled={isProcessing}
-              title={exportPath ? `当前保存到：${exportPath}` : "还没有设置保存文件夹，第一次导出时也会让你选择"}
-            >
-              <IconFolder style={{ width: 13, height: 13 }} />
-              {exportPath ? "更改保存文件夹" : "选择保存文件夹"}
-            </button>
           </div>
         </div>
 
@@ -93,6 +79,35 @@ export default function VideoSignboardPage() {
               <button className="btn btn--secondary" type="button" onClick={handleSelectLocalVideo} disabled={isLoading || isProcessing}>
                 <IconUpload style={{ width: 14, height: 14 }} />
                 上传本地视频
+              </button>
+            </div>
+          </div>
+
+          {/* 保存位置常驻显示（用户 2026-12-09 要求）：选一次后记在本机，以后导出都直接存到这里 */}
+          <div className={`video-signboard__save-path${exportPath ? "" : " is-unset"}`}>
+            <span className="video-signboard__save-path-icon" aria-hidden="true">
+              <IconFolder style={{ width: 16, height: 16 }} />
+            </span>
+            <div className="video-signboard__save-path-copy">
+              <span className="video-signboard__export-setting-label">视频保存位置</span>
+              <span className="video-signboard__save-path-value" title={exportPath || undefined}>
+                {exportPath || "还没有设置。选一次文件夹，以后导出的视频都会自动保存到这里"}
+              </span>
+            </div>
+            <div className="video-signboard__save-path-actions">
+              {exportPath ? (
+                <button className="btn btn--secondary btn--sm" type="button" onClick={openExportFolder}>
+                  打开文件夹
+                </button>
+              ) : null}
+              <button
+                className={`btn btn--sm ${exportPath ? "btn--secondary" : "btn--primary"}`}
+                type="button"
+                onClick={changeExportFolder}
+                disabled={isProcessing}
+              >
+                <IconFolder style={{ width: 13, height: 13 }} />
+                {exportPath ? "更改保存文件夹" : "选择保存文件夹"}
               </button>
             </div>
           </div>
