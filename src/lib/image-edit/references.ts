@@ -36,6 +36,21 @@ export function resolveImageEditReferences(
   return [...sourceReferences, ...optionalReferences];
 }
 
+export interface ImageEditGuide { guideIndex: number; targetIndex: number }
+
+export function imageEditGuideOrder(
+  sourceCount: number,
+  referenceCount: number,
+  instruction: string,
+  target: { reference: boolean; index: number }
+): ImageEditGuide {
+  const referenceFirst = referenceCount > 0 && shouldUseOptionalReferenceAsEditBase(instruction);
+  return {
+    guideIndex: sourceCount + referenceCount + 1,
+    targetIndex: target.index + 1 + (target.reference ? (referenceFirst ? 0 : sourceCount) : (referenceFirst ? referenceCount : 0)),
+  };
+}
+
 export function shouldUseOptionalReferenceAsEditBase(instruction: string) {
   const text = instruction.trim().replace(/\s+/g, "");
   if (!text.includes("参考图")) return false;

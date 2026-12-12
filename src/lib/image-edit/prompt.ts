@@ -1,5 +1,5 @@
 import { IMAGE_EDIT_LABEL, type ImageEditKind } from "./types";
-import { shouldUseOptionalReferenceAsEditBase } from "./references";
+import { shouldUseOptionalReferenceAsEditBase, type ImageEditGuide } from "./references";
 
 export function buildImageEditPrompt(options: {
   kind: ImageEditKind;
@@ -11,6 +11,7 @@ export function buildImageEditPrompt(options: {
   productName?: string;
   batchIndex?: number;
   batchTotal?: number;
+  guide?: ImageEditGuide;
 }) {
   const label = IMAGE_EDIT_LABEL[options.kind];
   const shop = options.shopName.trim() || "未命名店铺";
@@ -44,7 +45,8 @@ export function buildImageEditPrompt(options: {
     options.batchIndex && options.batchTotal
       ? `本次是批量逐张修改中的第 ${options.batchIndex}/${options.batchTotal} 张，只处理当前这一张原图，不要融合、引用或复刻其他批量图片的主体内容。`
       : "";
-  return `店铺名称：“${shop}”。${productText}${referenceText}${optionalReferenceText}${roleText}${packageText}${batchText}请严格以上传图片为基础，按照修改要求：“${options.instruction.trim()}” 对图片进行修改和调整。除非修改要求明确要求替换主体、食物或参考图元素，否则保持原图主体、基础构图、透视关系和平台展示用途不变，只修改用户明确提出的内容。除非修改要求中明确说明，不要添加促销价格、二维码、地址、电话、联系方式或其他无关营销元素。`;
+  const guideText = options.guide ? `第 ${options.guide.guideIndex} 张是第 ${options.guide.targetIndex} 张的圈选引导图，只用红色标记定位用户要求修改的区域。保留干净底图及其他素材原有角色，成图中不要绘制标记。` : "";
+  return `店铺名称：“${shop}”。${productText}${referenceText}${optionalReferenceText}${roleText}${packageText}${batchText}${guideText}请严格以上传图片为基础，按照修改要求：“${options.instruction.trim()}” 对图片进行修改和调整。除非修改要求明确要求替换主体、食物或参考图元素，否则保持原图主体、基础构图、透视关系和平台展示用途不变，只修改用户明确提出的内容。除非修改要求中明确说明，不要添加促销价格、二维码、地址、电话、联系方式或其他无关营销元素。`;
 }
 
 function normalizeReferenceUrls(referenceUrls?: string[], fallback?: string) {

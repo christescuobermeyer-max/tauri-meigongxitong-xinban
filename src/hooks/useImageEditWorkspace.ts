@@ -12,11 +12,13 @@ export default function useImageEditWorkspace(options: Options) {
   const { generateBatch, retryBatchItem } = createImageEditBatchActions(context);
   const downloads = createImageEditDownloadActions(context);
 
-  async function generate(kind: ImageEditKind) {
-    if (state.mode === "batch") await generateBatch(kind);
-    else await generateSingle(kind);
+  async function generate(kind: ImageEditKind, guideSourceId?: string) {
+    await state.runTask(async () => {
+      if (state.mode === "batch") await generateBatch(kind);
+      else await generateSingle(kind, guideSourceId);
+    });
   }
 
-  const { setEntries: _setEntries, patchEntry: _patchEntry, createBatchSetter: _createBatchSetter, ...workspace } = state;
-  return { ...workspace, generate, retryBatchItem, ...downloads };
+  const { runTask, updateEntry: _updateEntry, patchEntry: _patchEntry, createBatchSetter: _createBatchSetter, ...workspace } = state;
+  return { ...workspace, generate, retryBatchItem: (kind: ImageEditKind, id: string) => runTask(() => retryBatchItem(kind, id)), ...downloads };
 }

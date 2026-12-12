@@ -5,11 +5,16 @@ pub(crate) fn resolve_gateway_prompt(
     req: &GatewayGenerateImageRequest,
 ) -> Result<String, GatewayError> {
     if let Some(prompt_config) = req.prompt_config.as_ref() {
-        let prompt = state.prompt_templates.render(prompt_config).map_err(|error| {
+        let mut prompt = state.prompt_templates.render(prompt_config).map_err(|error| {
             GatewayError::bad_gateway(format!("云端 prompt 渲染失败：{error}"))
         })?;
         if prompt.trim().is_empty() {
             return Err(GatewayError::bad_gateway("云端 prompt 渲染为空"));
+        }
+        if prompt_config.key == "image_edit" {
+            if let Some(guide) = prompt_config.variables.get("canvasGuide") {
+                prompt.push_str(&image_edit_canvas_guide(guide, req.product_images.len())?);
+            }
         }
         return Ok(prompt);
     }
@@ -21,6 +26,21 @@ pub(crate) fn resolve_gateway_prompt(
         ));
     }
     Ok(prompt.to_string())
+}
+
+pub(crate) fn image_edit_canvas_guide(
+    guide: &serde_json::Value,
+    reference_count: usize,
+) -> Result<String, GatewayError> {
+    let guide_index = guide.get("guideIndex").and_then(|value| value.as_u64());
+    let target_index = guide.get("targetIndex").and_then(|value| value.as_u64());
+    let last = reference_count as u64;
+    match (guide_index, target_index) {
+        (Some(index), Some(target)) if index == last && (1..index).contains(&target) && last <= 6 => {
+            Ok(format!("第 {index} 张是第 {target} 张的圈选引导图，只用红色标记定位用户要求修改的区域。保留干净底图及其他素材原有角色，成图中不要绘制标记。"))
+        }
+        _ => Err(GatewayError::bad_request("圈选引导图或对应底图的顺序无效")),
+    }
 }
 
 pub(crate) fn validate_result_delivery_request(req: &GatewayGenerateImageRequest) -> Result<(), GatewayError> {
@@ -82,4 +102,29 @@ pub(crate) fn log_gateway_generate_request(req: &api::GenerateRequest, log_label
         req.prompt.chars().count(),
         req.size
     );
+}
+
+#[cfg(test)]
+mod canvas_guide_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn places_the_guide_after_originals_and_keeps_the_target_role() {
+        let text = image_edit_canvas_guide(&json!({ "guideIndex": 6, "targetIndex": 2 }), 6)
+            .ok().expect("valid guide order");
+        assert!(text.contains("第 6 张是第 2 张的圈选引导图"));
+    }
+
+    #[test]
+    fn rejects_ambiguous_guide_order_and_excess_references() {
+        for (guide, count) in [
+            (json!({ "guideIndex": 3, "targetIndex": 3 }), 3),
+            (json!({ "guideIndex": 2, "targetIndex": 1 }), 3),
+            (json!({ "guideIndex": 3, "targetIndex": 0 }), 3),
+            (json!({ "guideIndex": 7, "targetIndex": 1 }), 7),
+        ] {
+            assert!(image_edit_canvas_guide(&guide, count).is_err());
+        }
+    }
 }

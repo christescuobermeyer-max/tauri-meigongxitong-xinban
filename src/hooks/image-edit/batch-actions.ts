@@ -1,126 +1,67 @@
-import { buildImageEditBatchEntries, getImageEditSourceMaxCount, syncImageEditBatchEntries, type ImageEditKind } from "../../lib/image-edit";
+import { getImageEditSourceMaxCount, type ImageEditKind } from "../../lib/image-edit";
+import { prepareEditedSource } from "../../lib/image-edit/canvas-image";
 import { ensureUploadedImagesOnOss } from "../../lib/oss-assets";
-import { emptyItem } from "../../lib/workspace-session";
 import type { UploadedImage } from "../../types";
+import { emptyItem } from "../../lib/workspace-session";
 import { createImageEditBatchRunner } from "./batch-runner";
 import type { Options } from "./types";
 import type { useImageEditState } from "./useImageEditState";
+
 type Context = ReturnType<typeof useImageEditState> & Options;
 
 export function createImageEditBatchActions(context: Context) {
-  const { generationLine, onToast, shopName, platform, currentPlatform, busy, entries, patchEntry, createBatchSetter, setEntries } = context;
+  const { generationLine, onToast, shopName, platform, currentPlatform, busy, entries, patchEntry, createBatchSetter } = context;
   const runBatchItem = createImageEditBatchRunner(context);
   async function generateBatch(kind: ImageEditKind) {
     const entry = entries[kind];
     if (busy) return;
-    if (!platform || !currentPlatform) {
-      onToast("请先选择投放平台：美团或淘宝闪购", "error");
+    if (!platform || !currentPlatform || !entry.instruction.trim() || !entry.images.length) {
+      onToast("请选择平台、上传原图并填写修改要求", "error");
       return;
     }
-    if (entry.images.length === 0) {
-      onToast(`请先上传需要批量修改的${kind === "product" ? "产品图" : "图片"}`, "error");
+    const limit = getImageEditSourceMaxCount(kind, "batch");
+    if (entry.images.length > limit) {
+      onToast(`批量修改最多支持 ${limit} 张图片`, "error");
       return;
     }
-    if (entry.images.length > getImageEditSourceMaxCount(kind, "batch")) {
-      onToast(`批量修改最多支持 ${getImageEditSourceMaxCount(kind, "batch")} 张图片`, "error");
-      return;
-    }
-    if (!entry.instruction.trim()) {
-      onToast("请填写需要修改的文字要求", "error");
-      return;
-    }
-
-    const snapshot = {
-      shopName,
-      platform,
-      currentPlatform,
-      generationLine,
-      instruction: entry.instruction,
-    };
-
+    const snapshot = { shopName, platform, currentPlatform, generationLine, instruction: entry.instruction };
     patchEntry(kind, {
-      item: emptyItem(kind),
-      batchEntries: buildImageEditBatchEntries(kind, entry.images, "queued"),
+      batchSnapshot: undefined,
+      batchEntries: entry.batchEntries.map((image) => ({ ...image, item: { ...emptyItem(kind), status: "queued" } })),
     });
-    onToast(`正在上传 ${entry.images.length + entry.referenceImages.length} 张素材到 OSS，请稍候…`, "info");
-
-    let syncedImages: UploadedImage[];
-    let syncedReferenceImages: UploadedImage[];
     try {
-      syncedImages = await ensureUploadedImagesOnOss(entry.images);
-      syncedReferenceImages = await ensureUploadedImagesOnOss(entry.referenceImages);
+      const prepare = (image: typeof entry.images[number]) => {
+        const edit = entry.edits[image.id];
+        return prepareEditedSource(image, edit?.frames[edit.index]);
+      };
+      const preparedImages: UploadedImage[] = [];
+      for (const image of entry.images) preparedImages.push(await prepare(image));
+      const preparedReferences = await Promise.all(entry.referenceImages.map(prepare));
+      const images = await ensureUploadedImagesOnOss(preparedImages);
+      const references = await ensureUploadedImagesOnOss(preparedReferences);
       patchEntry(kind, {
-        images: syncedImages,
-        referenceImages: syncedReferenceImages,
-        batchEntries: buildImageEditBatchEntries(kind, syncedImages, "queued"),
+        images: entry.images.map((image, index) => preparedImages[index] === image ? images[index] : image),
+        referenceImages: entry.referenceImages.map((image, index) => preparedReferences[index] === image ? references[index] : image),
+        batchSnapshot: { ...snapshot, images, references },
       });
+      for (const [index, image] of images.entries()) {
+        await runBatchItem(kind, image, references, snapshot, index + 1, images.length);
+      }
     } catch (error: unknown) {
-      patchEntry(kind, {
-        batchEntries: buildImageEditBatchEntries(kind, entry.images, "idle"),
-      });
-      onToast(`上传参考图到 OSS 失败：${error instanceof Error ? error.message : String(error)}`, "error");
-      return;
-    }
-
-    onToast(`素材上传完成，开始批量逐张修改 ${syncedImages.length} 张图片，请耐心等待…`, "info");
-    for (const [index, image] of syncedImages.entries()) {
-      await runBatchItem(kind, image, syncedReferenceImages, snapshot, index + 1, syncedImages.length);
+      const message = error instanceof Error ? error.message : String(error);
+      patchEntry(kind, { batchEntries: entry.batchEntries.map((image) => ({ ...image, item: { ...emptyItem(kind), status: "failed", errorMessage: message } })) });
+      onToast(`批量素材准备失败：${message}`, "error");
     }
   }
 
   async function retryBatchItem(kind: ImageEditKind, sourceImageId: string) {
     const entry = entries[kind];
-    if (busy) return;
-    if (!platform || !currentPlatform) {
-      onToast("请先选择投放平台：美团或淘宝闪购", "error");
-      return;
-    }
-    const sourceImage = entry.images.find((image) => image.id === sourceImageId);
-    if (!sourceImage) {
-      onToast("未找到对应的原图", "error");
-      return;
-    }
-    if (!entry.instruction.trim()) {
-      onToast("请填写需要修改的文字要求", "error");
-      return;
-    }
-
-    const snapshot = {
-      shopName,
-      platform,
-      currentPlatform,
-      generationLine,
-      instruction: entry.instruction,
-    };
+    const snapshot = entry.batchSnapshot;
+    if (busy || !snapshot) return;
+    const index = snapshot.images.findIndex((image) => image.id === sourceImageId);
+    if (index < 0 || !entry.images.some((image) => image.id === sourceImageId)) return;
     createBatchSetter(kind, sourceImageId)({ ...emptyItem(kind), status: "queued" });
-
-    try {
-      const syncedImages = await ensureUploadedImagesOnOss(entry.images);
-      const syncedReferenceImages = await ensureUploadedImagesOnOss(entry.referenceImages);
-      setEntries((prev) => ({
-        ...prev,
-        [kind]: {
-          ...prev[kind],
-          images: syncedImages,
-          referenceImages: syncedReferenceImages,
-          batchEntries: syncImageEditBatchEntries(kind, syncedImages, prev[kind].batchEntries),
-        },
-      }));
-      const syncedImage = syncedImages.find((image) => image.id === sourceImageId);
-      if (!syncedImage) {
-        onToast("未找到对应的原图", "error");
-        return;
-      }
-      const index = syncedImages.findIndex((image) => image.id === sourceImageId);
-      await runBatchItem(kind, syncedImage, syncedReferenceImages, snapshot, index + 1, syncedImages.length);
-    } catch (error: unknown) {
-      createBatchSetter(kind, sourceImageId)((prev) => ({
-        ...prev,
-        status: "failed",
-        errorMessage: error instanceof Error ? error.message : String(error),
-      }));
-      onToast(`重新修改失败：${error instanceof Error ? error.message : String(error)}`, "error");
-    }
+    await runBatchItem(kind, snapshot.images[index], snapshot.references, snapshot, index + 1, snapshot.images.length);
   }
 
   return { generateBatch, retryBatchItem };

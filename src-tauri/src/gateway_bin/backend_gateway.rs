@@ -174,6 +174,7 @@ async fn health() -> Json<HealthResponse> {
     Json(HealthResponse {
         ok: true,
         service: "csgh-backend-gateway",
+        image_edit_canvas_guide: true,
     })
 }
 

@@ -3,8 +3,8 @@ import { buildImageEditPromptConfig } from "../../lib/prompt-config";
 import { generateAsset } from "../../lib/workspace-generation";
 import { getAutoRetryAttempt, runWithAutoRetry } from "../../lib/generation-retry";
 import { emptyItem } from "../../lib/workspace-session";
-import type { GenerationItem, GenerationLine, Platform, PlatformSpec, UploadedImage } from "../../types";
-import type { Options } from "./types";
+import type { GenerationItem, UploadedImage } from "../../types";
+import type { EditSnapshot, Options } from "./types";
 import type { useImageEditState } from "./useImageEditState";
 import { resolveImageEditProductName } from "./utils";
 type Context = ReturnType<typeof useImageEditState> & Options;
@@ -15,13 +15,7 @@ export function createImageEditBatchRunner(context: Context) {
     kind: ImageEditKind,
     sourceImage: UploadedImage,
     syncedReferenceImages: UploadedImage[],
-    snapshot: {
-      shopName: string;
-      platform: Platform;
-      currentPlatform: PlatformSpec;
-      generationLine: GenerationLine;
-      instruction: string;
-    },
+    snapshot: EditSnapshot,
     batchIndex: number,
     batchTotal: number
   ) {
@@ -87,6 +81,8 @@ export function createImageEditBatchRunner(context: Context) {
         historyRecorded: generated.historyRecorded,
         historyError: generated.historyError,
         productName: generated.productName,
+        archiveError: generated.archiveError,
+        editExport: { shopName: snapshot.shopName, platform: snapshot.platform },
       };
       setter(item);
       onRecordHistory(kind, item, snapshot.shopName, snapshot.platform);

@@ -4,7 +4,10 @@ import { ensureUploadedImagesOnOss } from "../../lib/oss-assets";
 import { generateAsset } from "../../lib/workspace-generation";
 import { getAutoRetryAttempt, runWithAutoRetry } from "../../lib/generation-retry";
 import { emptyItem } from "../../lib/workspace-session";
-import type { GenerationItem } from "../../types";
+import type { GenerationItem, UploadedImage } from "../../types";
+import { prepareCanvasGuide, prepareEditedSource } from "../../lib/image-edit/canvas-image";
+import { imageEditGuideOrder, type ImageEditGuide } from "../../lib/image-edit/references";
+import { isCanvasGuideAvailable } from "../../lib/image-edit/canvas-capability";
 import type { Options } from "./types";
 import type { useImageEditState } from "./useImageEditState";
 import { resolveImageEditProductName } from "./utils";
@@ -12,7 +15,7 @@ type Context = ReturnType<typeof useImageEditState> & Options;
 
 export function createImageEditSingleAction(context: Context) {
   const { generationLine, onToast, onRecordHistory, shopName, platform, currentPlatform, busy, entries, patchEntry } = context;
-  async function generateSingle(kind: ImageEditKind) {
+  async function generateSingle(kind: ImageEditKind, guideSourceId?: string) {
     const entry = entries[kind];
     if (busy) return;
     if (!platform || !currentPlatform) {
@@ -42,8 +45,20 @@ export function createImageEditSingleAction(context: Context) {
 
     patchEntry(kind, { item: { ...emptyItem(kind), status: "queued" } });
     try {
-      const syncedImages = await ensureUploadedImagesOnOss(entry.images);
-      const syncedReferenceImages = await ensureUploadedImagesOnOss(entry.referenceImages);
+      const guideTarget = [...entry.images, ...entry.referenceImages].find((image) => image.id === guideSourceId);
+      const guideHistory = guideTarget && entry.edits[guideTarget.id];
+      if (guideSourceId && (!guideHistory || !await isCanvasGuideAvailable(AbortSignal.timeout(5000)))) {
+        throw new Error("当前网关暂不支持圈选引导，请关闭圈选后提交文字修改");
+      }
+      const prepare = (image: typeof entry.images[number]) => {
+        const edit = entry.edits[image.id];
+        return prepareEditedSource(image, edit?.frames[edit.index]);
+      };
+      const editedImages: UploadedImage[] = [];
+      for (const image of entry.images) editedImages.push(await prepare(image));
+      const editedReferences = await Promise.all(entry.referenceImages.map(prepare));
+      const syncedImages = await ensureUploadedImagesOnOss(editedImages);
+      const syncedReferenceImages = await ensureUploadedImagesOnOss(editedReferences);
       const sourceReferences = resolveImageEditSourceReferences(syncedImages);
       const optionalReferenceUrls = resolveImageEditSourceReferences(syncedReferenceImages);
       const requestReferences = resolveImageEditReferences(
@@ -51,10 +66,22 @@ export function createImageEditSingleAction(context: Context) {
         syncedReferenceImages,
         snapshot.instruction
       );
+      let guide: ImageEditGuide | undefined;
+      if (guideTarget && guideHistory) {
+        const sourceIndex = entry.images.findIndex((image) => image.id === guideTarget.id);
+        const [guideImage] = await ensureUploadedImagesOnOss([
+          await prepareCanvasGuide(guideTarget, guideHistory.frames[guideHistory.index]),
+        ]);
+        requestReferences.push(...resolveImageEditSourceReferences([guideImage]));
+        guide = imageEditGuideOrder(sourceReferences.length, optionalReferenceUrls.length, snapshot.instruction, {
+          reference: sourceIndex < 0,
+          index: sourceIndex < 0 ? entry.referenceImages.findIndex((image) => image.id === guideTarget.id) : sourceIndex,
+        });
+      }
       const referenceUrl = sourceReferences[0] || "";
       patchEntry(kind, {
-        images: syncedImages,
-        referenceImages: syncedReferenceImages,
+        images: entry.images.map((image, index) => editedImages[index] === image ? syncedImages[index] : image),
+        referenceImages: entry.referenceImages.map((image, index) => editedReferences[index] === image ? syncedReferenceImages[index] : image),
         item: { ...emptyItem(kind), status: "running" },
       });
       const productName = resolveImageEditProductName(syncedImages);
@@ -78,6 +105,7 @@ export function createImageEditSingleAction(context: Context) {
               referenceUrl,
               referenceUrls: sourceReferences,
               optionalReferenceUrls,
+              guide,
               shopName: snapshot.shopName,
               productName,
             }),
@@ -87,6 +115,7 @@ export function createImageEditSingleAction(context: Context) {
               instruction: snapshot.instruction,
               sourceReferenceUrls: sourceReferences,
               optionalReferenceUrls,
+              guide,
               shopName: snapshot.shopName,
               productName,
             }),
@@ -107,8 +136,10 @@ export function createImageEditSingleAction(context: Context) {
         historyRecorded: generated.historyRecorded,
         historyError: generated.historyError,
         productName: generated.productName,
+        archiveError: generated.archiveError,
+        editExport: { shopName: snapshot.shopName, platform: snapshot.platform },
       };
-      patchEntry(kind, { item });
+      patchEntry(kind, { item, lastSuccess: item });
       onRecordHistory(kind, item, snapshot.shopName, snapshot.platform);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);

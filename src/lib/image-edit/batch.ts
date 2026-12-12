@@ -37,6 +37,7 @@ export function syncImageEditBatchEntries(
       sourceName: image.name,
       productName: resolveImageEditBatchName(image, index),
       previewUrl: image.dataUrl,
+      lastSuccess: previous?.lastSuccess,
       item: previous?.item ?? {
         kind,
         rawBase64: null,
@@ -58,6 +59,7 @@ export function applyImageEditBatchEntryUpdate(
     return {
       ...entry,
       item: nextItem,
+      lastSuccess: nextItem.status === "succeeded" ? nextItem : entry.lastSuccess,
     };
   });
 }

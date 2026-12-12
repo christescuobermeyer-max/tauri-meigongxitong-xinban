@@ -171,6 +171,7 @@ export function buildBrandStoryImagePromptConfig(options: {
 }
 
 export function buildImageEditPromptConfig(options: {
+  guide?: import("./image-edit/references").ImageEditGuide;
   kind: ImageEditKind;
   label: string;
   instruction: string;
@@ -187,6 +188,7 @@ export function buildImageEditPromptConfig(options: {
       kind: options.kind,
       label: options.label,
       instruction: options.instruction,
+      ...(options.guide ? { canvasGuide: options.guide } : {}),
       sourceReferenceUrls: options.sourceReferenceUrls,
       optionalReferenceUrls: options.optionalReferenceUrls,
       shopName: options.shopName,

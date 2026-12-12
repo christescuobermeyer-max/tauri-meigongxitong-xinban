@@ -11,6 +11,13 @@ import { applyTheme, getStoredTheme } from "./lib/theme";
 installDevtoolsGuard();
 applyTheme(getStoredTheme());
 
+// Keep file drops on the app's upload surfaces from navigating the WebView.
+for (const eventName of ["dragover", "drop"] as const) {
+  window.addEventListener(eventName, (event) => {
+    if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+  });
+}
+
 window.addEventListener("error", (event) => {
   recordClientError("window-error", event.error?.stack || event.message || "未知错误");
 });

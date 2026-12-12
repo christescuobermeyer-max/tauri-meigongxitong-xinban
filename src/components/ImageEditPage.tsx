@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { type ImageEditKind, type ImageEditMode } from "../lib/image-edit";
 import type { GenerationItem, Platform, PlatformSpec, UploadedImage } from "../types";
 import ImageEditInputCard from "./ImageEditInputCard";
@@ -21,6 +20,8 @@ interface Entry {
 }
 
 interface Props {
+  activeKind: ImageEditKind;
+  setActiveKind: (kind: ImageEditKind) => void;
   shopName: string;
   setShopName: (value: string) => void;
   platform: Platform | null;
@@ -42,6 +43,8 @@ interface Props {
 }
 
 export default function ImageEditPage({
+  activeKind,
+  setActiveKind,
   shopName,
   setShopName,
   platform,
@@ -61,7 +64,6 @@ export default function ImageEditPage({
   onDownloadBatchItem,
   onBatchDownload,
 }: Props) {
-  const [activeKind, setActiveKind] = useState<ImageEditKind>("avatar");
   const activeEntry = entries[activeKind];
 
   return (

@@ -23,6 +23,7 @@ export interface GenerateAssetResult {
   attempt?: number;
   historyRecorded?: boolean;
   historyError?: string;
+  archiveError?: string;
   productName?: string;
 }
 
@@ -175,6 +176,7 @@ export async function generateAsset(options: GenerateAssetOptions): Promise<Gene
     elapsedMs: generated.elapsedMs,
     historyRecorded: generated.historyRecorded,
     historyError: generated.historyError,
+    archiveError: generated.archiveError,
     productName: generated.productName,
   };
 }

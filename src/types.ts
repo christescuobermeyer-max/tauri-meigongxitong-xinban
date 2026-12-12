@@ -97,6 +97,7 @@ export interface PlatformSpec {
 }
 
 export interface UploadedImage {
+  originalFile?: File;
   id: string;
   /** 头像/店招参考图，不含 data: 前缀 */
   base64: string;
@@ -145,6 +146,8 @@ export interface GenerationItem {
   historyRecorded?: boolean;
   /** 网关写入云端生图记录失败原因；存在时前端会兜底写库 */
   historyError?: string;
+  archiveError?: string;
+  editExport?: { shopName: string; platform: Platform };
   /** 产品图历史记录使用的菜品名称；非产品图为空 */
   productName?: string;
 }

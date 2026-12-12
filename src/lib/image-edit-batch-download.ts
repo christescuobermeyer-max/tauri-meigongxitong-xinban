@@ -1,8 +1,9 @@
 import { getGeneratedAssetExportSpec } from "./generated-asset-files";
 import { PICTURE_WALL_EXPORT_SIZE, PICTURE_WALL_SOURCE_SIZE } from "./picture-wall";
+import { getPlatform } from "./platforms";
 import { saveGeneratedAsset } from "./save-generated-asset";
 import { pickDirectoryPath, resizeAndSaveImage, saveBase64Image } from "./tauri";
-import { replaceFileExtension, safeFileName } from "./utils";
+import { safeFileName } from "./utils";
 import type { ImageEditBatchEntry, ImageEditKind } from "./image-edit";
 import type { PlatformSpec } from "../types";
 
@@ -25,13 +26,14 @@ export async function downloadImageEditBatchItem(
     return;
   }
 
+  const item = entry.lastSuccess ?? entry.item;
   try {
     const saved = await saveGeneratedAsset(
       options.kind,
-      entry.item,
-      options.shopName || "修改图片",
-      options.currentPlatform,
-      options.kind === "product" ? entry.productName : undefined
+      item,
+      (item.editExport?.shopName ?? options.shopName) || "修改图片",
+      item.editExport ? getPlatform(item.editExport.platform) : options.currentPlatform,
+      options.kind === "product" ? item.productName ?? entry.productName : undefined
     );
     if (saved) options.onToast(`已保存至：${saved}`, "success");
   } catch (error: unknown) {
@@ -48,31 +50,37 @@ export async function downloadImageEditBatchItems(options: DownloadOptions) {
     return;
   }
 
-  const directoryPath = await pickDirectoryPath("选择修改图片批量下载文件夹");
-  if (!directoryPath) return;
-
   try {
+    const directoryPath = await pickDirectoryPath("选择修改图片批量下载文件夹");
+    if (!directoryPath) return;
     const savedPaths: string[] = [];
+    const productNames = new Set<string>();
     for (const [index, entry] of downloadable.entries()) {
       const rawBase64 = entry.item.rawBase64!;
+      const shopName = entry.item.editExport?.shopName ?? options.shopName;
       if (options.kind === "picture_wall") {
         savedPaths.push(
-          ...(await savePictureWallBatchPair(rawBase64, options.shopName, entry, index, directoryPath))
+          ...(await savePictureWallBatchPair(rawBase64, shopName, entry, index, directoryPath))
         );
         continue;
       }
 
-      const exportShopName = buildBatchFileStem(options.shopName, entry, index);
+      const exportShopName = buildBatchFileStem(shopName, entry, index);
       const spec = getGeneratedAssetExportSpec(
         options.kind,
         exportShopName,
-        options.currentPlatform,
-        options.kind === "product" ? entry.productName : undefined
+        entry.item.editExport ? getPlatform(entry.item.editExport.platform) : options.currentPlatform,
+        options.kind === "product" ? entry.item.productName ?? entry.productName : undefined
       );
-      const outputPath = joinPath(
-        directoryPath,
-        options.kind === "product" ? replaceFileExtension(spec.fileName, "jpg") : spec.fileName
-      );
+      let fileName = spec.fileName;
+      if (options.kind === "product") {
+        const stem = safeFileName(fileName.replace(/\.jpg$/i, ""));
+        fileName = `${stem}.jpg`;
+        let suffix = 2;
+        while (productNames.has(fileName.toLowerCase())) fileName = `${stem}_${suffix++}.jpg`;
+        productNames.add(fileName.toLowerCase());
+      }
+      const outputPath = joinPath(directoryPath, fileName);
 
       savedPaths.push(
         spec.saveOriginal

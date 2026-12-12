@@ -31,6 +31,7 @@ export interface ImageEditBatchEntry {
   productName: string;
   previewUrl: string;
   item: GenerationItem;
+  lastSuccess?: GenerationItem;
 }
 
 export type ImageEditBatchEntryUpdate =

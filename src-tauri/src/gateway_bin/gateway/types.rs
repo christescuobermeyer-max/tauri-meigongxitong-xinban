@@ -20,6 +20,7 @@ pub(crate) struct AppState {
 pub(crate) struct HealthResponse {
     pub(crate) ok: bool,
     pub(crate) service: &'static str,
+    pub(crate) image_edit_canvas_guide: bool,
 }
 
 pub(crate) const DOUYIN_COOKIE_FILE_NAME: &str = "抖音cookie.txt";
