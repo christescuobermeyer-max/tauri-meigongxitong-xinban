@@ -134,7 +134,7 @@ export default function HistoryPanel({
                 <span>第 {page} / {pageCount} 页</span>
                 <button
                   className="btn btn--ghost btn--sm"
-                  disabled
+                  disabled={page >= pageCount}
                   onClick={() => setPage(page + 1)}
                 >
                   下一页

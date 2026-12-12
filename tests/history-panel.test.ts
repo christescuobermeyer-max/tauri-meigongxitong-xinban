@@ -60,6 +60,7 @@ equal(pageTwo[0].id, "entry-16");
 equal(panelSource.includes("getPagedHistoryEntries"), true);
 equal(panelSource.includes("history-grid--five-columns"), true);
 equal(panelSource.includes("第 {page} / {pageCount} 页"), true);
+equal(panelSource.includes("disabled={page >= pageCount}"), true);
 equal(panelSource.includes("共 {total} 张"), true);
 equal(panelSource.includes("totalCount"), true);
 equal(panelSource.includes("onPageChange"), true);
