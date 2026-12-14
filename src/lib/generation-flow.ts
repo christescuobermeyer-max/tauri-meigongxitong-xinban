@@ -43,7 +43,10 @@ export function buildGenerationPayload(
           appearance,
         })
       : kind === "storefront"
-        ? buildStorefrontPrompt(shopName, avatarCategory, appearance)
+        ? buildStorefrontPrompt(shopName, avatarCategory, appearance).replace(
+            /16:9/g,
+            generationLine === "line3" ? "3:2" : "16:9"
+          )
         : kind === "poster"
           ? buildPosterPrompt(shopName, avatarCategory, appearance)
           : kind === "product"

@@ -80,7 +80,12 @@ const gatewaySource = readFileSync(
 );
 ok(gatewaySource.includes("prompt_config: Option<prompt_templates::PromptRenderRequest>"));
 ok(gatewaySource.includes("resolve_gateway_prompt"));
-ok(gatewaySource.includes("prompt: resolved_prompt.clone()"));
+const generationDispatchSource = readFileSync(
+  new URL("../src-tauri/src/gateway_bin/gateway/generation/dispatch.rs", import.meta.url),
+  "utf8"
+);
+ok(generationDispatchSource.includes("prompt: resolved_prompt.clone()"));
+ok(generationDispatchSource.includes('attempt_req.prompt = attempt_req.prompt.replace("16:9", "3:2")'));
 
 const templateSource = readFileSync(
   new URL("../prompt-templates/generation-prompts.json", import.meta.url),

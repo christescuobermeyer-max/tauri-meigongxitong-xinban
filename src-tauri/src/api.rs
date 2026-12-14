@@ -23,10 +23,13 @@ pub use crate::image_generation_request::GenerateRequest;
 
 /// 调用生图接口，返回图片的 base64（不含 data: 前缀）
 #[cfg_attr(feature = "tauri-commands", tauri::command)]
-pub async fn generate_image(req: GenerateRequest) -> Result<String, String> {
+pub async fn generate_image(mut req: GenerateRequest) -> Result<String, String> {
     if req.api_line == ImageApiLine::Auto {
         return Err("自动线路只能由云端网关分配，请刷新客户端后重试".to_string());
     }
+    req.size = crate::gateway_limiter::generation_size_for_line(req.api_line.as_str(), &req.size)
+        .ok_or_else(|| format!("{} 不支持尺寸：{}", req.api_line.as_str(), req.size))?
+        .into_owned();
     validate_generate_request(&req)?;
     let provider = resolve_image_provider(req.api_line);
     log_generate_request(&req, provider.log_label);

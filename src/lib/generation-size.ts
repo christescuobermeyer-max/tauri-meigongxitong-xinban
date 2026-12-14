@@ -1,20 +1,22 @@
 import type { AssetKind, GenerationLine, PlatformSpec } from "../types";
 
+const WIDE_STOREFRONT_SIZE = "16:9";
 const IMAGE_GENERATION_STOREFRONT_SIZE = "1536x1024";
+const LINE3_STOREFRONT_SIZE = "3:2";
 const DETAIL_PAGE_GENERATION_SIZE = "1024x1536";
-const YUNWU_STOREFRONT_SIZE = "16:9";
 const YUNWU_POSTER_SIZE = "21:9";
 const MANXIAOBAI_WIDE_SIZE = "2384x1024";
 const NOVAEWORLD_POSTER_SIZE = "1792x768";
 
 export function resolveStorefrontGenerationSize(line: GenerationLine = "line5") {
-  if (line === "line2") return YUNWU_STOREFRONT_SIZE;
-  if (line === "line4" || line === "line6") return MANXIAOBAI_WIDE_SIZE;
-  return IMAGE_GENERATION_STOREFRONT_SIZE;
+  return line === "line3" ? LINE3_STOREFRONT_SIZE : WIDE_STOREFRONT_SIZE;
 }
 
 export function resolvePSignboardGenerationSize(line: GenerationLine = "line5") {
-  return line === "line5" ? "auto" : resolveStorefrontGenerationSize(line);
+  if (line === "line5") return "auto";
+  if (line === "line2") return "16:9";
+  if (line === "line4" || line === "line6") return MANXIAOBAI_WIDE_SIZE;
+  return IMAGE_GENERATION_STOREFRONT_SIZE;
 }
 
 export function resolveGenerationSize(

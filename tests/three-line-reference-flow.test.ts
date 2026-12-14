@@ -13,7 +13,7 @@ const ossSource = readFileSync(new URL("../src/lib/oss-assets.ts", import.meta.u
 
 ok(sessionSource.includes("generationLine"));
 ok(
-  generationFlowSource.includes("buildStorefrontPrompt(shopName, avatarCategory, appearance)"),
+  generationFlowSource.includes("buildStorefrontPrompt(shopName, avatarCategory, appearance).replace("),
   "店招 prompt 应接收经营品类输入框的值"
 );
 ok(

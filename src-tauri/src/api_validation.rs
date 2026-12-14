@@ -61,7 +61,7 @@ fn is_supported_size_for_line(req: &GenerateRequest) -> bool {
         ),
         ImageApiLine::Line7 | ImageApiLine::Line8 | ImageApiLine::Line9 | ImageApiLine::Line10 | ImageApiLine::Line11 | ImageApiLine::Line12 => matches!(
             req.size.as_str(),
-            "1024x1024" | "1024x1536" | "1536x1024" | "1792x768"
+            "1024x1024" | "1024x1536" | "1536x1024" | "1792x1024" | "1792x768"
         ),
     }
 }
@@ -175,7 +175,6 @@ mod tests {
             ImageApiLine::Line3,
             ImageApiLine::Line4,
             ImageApiLine::Line5,
-            ImageApiLine::Line7,
         ] {
             let req = GenerateRequest {
                 prompt: "测试".into(),
@@ -185,6 +184,27 @@ mod tests {
             };
 
             assert!(validate_generate_request(&req).is_err());
+        }
+    }
+
+    #[test]
+    fn allow_1792x1024_for_novaeworld_lines() {
+        for api_line in [
+            ImageApiLine::Line7,
+            ImageApiLine::Line8,
+            ImageApiLine::Line9,
+            ImageApiLine::Line10,
+            ImageApiLine::Line11,
+            ImageApiLine::Line12,
+        ] {
+            let req = GenerateRequest {
+                prompt: "测试".into(),
+                size: "1792x1024".into(),
+                product_images: vec!["https://example.com/storefront.png".into()],
+                api_line,
+            };
+
+            assert!(validate_generate_request(&req).is_ok());
         }
     }
 

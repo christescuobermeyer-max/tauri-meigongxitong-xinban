@@ -70,22 +70,32 @@ async fn generate_image_work(
         tried_lines.insert(line_str.clone());
         last_line = Some(line_str.clone());
 
-        let mapped_size = match generation_size_for_line(line.as_str(), &original_size) {
+        let line_size = if req.archive.as_ref().is_some_and(|archive| archive.asset_kind == "storefront") {
+            if line == ImageApiLine::Line3 { "3:2" } else { "16:9" }
+        } else {
+            original_size.as_str()
+        };
+        let mapped_size = match generation_size_for_line(line.as_str(), line_size) {
             Some(s) => s.into_owned(),
             None => {
                 return Err(GatewayError::bad_request(format!(
                     "{} 不支持尺寸：{}",
                     line.as_str(),
-                    original_size
+                    line_size
                 )));
             }
         };
-        let attempt_req = api::GenerateRequest {
+        let mut attempt_req = api::GenerateRequest {
             prompt: resolved_prompt.clone(),
             size: mapped_size,
             product_images: req.product_images.clone(),
             api_line: line,
         };
+        if req.archive.as_ref().is_some_and(|archive| archive.asset_kind == "storefront")
+            && line == ImageApiLine::Line3
+        {
+            attempt_req.prompt = attempt_req.prompt.replace("16:9", "3:2");
+        }
 
         eprintln!(
             "[gateway] generate_image dispatch request_id={} attempt={}/{} line={} size={}",
