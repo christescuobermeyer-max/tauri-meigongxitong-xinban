@@ -45,6 +45,8 @@ export default function ProductBatchWorkspacePage({ slots, elapsed, globalBusy =
       <ProductBatchGeneratePanel
         shopName={slot.shopName}
         setShopName={slot.setShopName}
+        shopNameMode={slot.shopNameMode}
+        setShopNameMode={slot.setShopNameMode}
         platform={slot.platform}
         setPlatform={slot.setPlatform}
         themeColor={slot.themeColor}

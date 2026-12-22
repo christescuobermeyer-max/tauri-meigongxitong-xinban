@@ -28,6 +28,8 @@ export default function ProductImageWorkspacePage({ slots, elapsed, globalBusy =
       <ProductGeneratePanel
         shopName={pi.shopName}
         setShopName={pi.setShopName}
+        shopNameMode={pi.shopNameMode}
+        setShopNameMode={pi.setShopNameMode}
         productName={pi.productName}
         setProductName={pi.setProductName}
         productNameMode={pi.productNameMode}

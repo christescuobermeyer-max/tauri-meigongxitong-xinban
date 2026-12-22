@@ -4,6 +4,7 @@ import type {
   GenerationItem,
   Platform,
   PlatformSpec,
+  ShopNameMode,
   ThemeColor,
   UploadedImage,
 } from "../types";
@@ -33,6 +34,7 @@ export default function useProductBatchWorkspace({
   onRecordHistory,
 }: Options) {
   const [shopName, setShopName] = useState("");
+  const [shopNameMode, setShopNameMode] = useState<ShopNameMode>("with");
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [themeColor, setThemeColor] = useState<ThemeColor | "">("");
   const [brandStyle, setBrandStyle] = useState<BrandStyle | "">("");
@@ -53,7 +55,7 @@ export default function useProductBatchWorkspace({
   const completedCount = getProductBatchCompletedCount(entries);
 
   function validateInputs() {
-    if (!shopName.trim()) {
+    if (shopNameMode === "with" && !shopName.trim()) {
       onToast("请填写店铺名称", "error");
       return false;
     }
@@ -96,6 +98,7 @@ export default function useProductBatchWorkspace({
 
     const snapshot = {
       shopName: shopName.trim(),
+      shopNameMode,
       platform,
       currentPlatform,
       generationLine,
@@ -132,22 +135,15 @@ export default function useProductBatchWorkspace({
 
   async function retry(sourceImageId: string) {
     if (uploadingOss) return null;
-    if (!platform || !currentPlatform) {
-      onToast("请先选择投放平台：美团或淘宝闪购", "error");
-      return null;
-    }
+    if (!validateInputs() || !platform || !currentPlatform) return null;
     const sourceImage = images.find((item) => item.id === sourceImageId);
     if (!sourceImage) {
       onToast("未找到对应的产品图", "error");
       return null;
     }
-    if (styleImages.length === 0) {
-      onToast("请先上传参考设计风格图", "error");
-      return null;
-    }
-
     const snapshot = {
       shopName: shopName.trim(),
+      shopNameMode,
       platform,
       currentPlatform,
       generationLine,
@@ -200,6 +196,8 @@ export default function useProductBatchWorkspace({
   return {
     shopName,
     setShopName,
+    shopNameMode,
+    setShopNameMode,
     platform,
     setPlatform,
     generationLine,

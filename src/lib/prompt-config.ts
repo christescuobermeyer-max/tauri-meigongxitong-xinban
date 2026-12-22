@@ -45,13 +45,16 @@ export function buildGenerationPromptConfig(options: {
   return undefined;
 }
 
+// 现有云端产品模板会强制补入店名。隐藏店名时让网关直接使用工作区构造的完整 prompt。
 export function buildProductPromptConfig(options: {
   shopName: string;
   productName: string;
   platform: Platform;
   appearance?: AppearanceOptions;
+  includeShopName?: boolean;
   includeProductName?: boolean;
-}): RemotePromptConfig {
+}): RemotePromptConfig | undefined {
+  if (options.includeShopName === false) return undefined;
   return {
     key: "product.single",
     variables: {
@@ -68,9 +71,11 @@ export function buildProductBatchPromptConfig(options: {
   productName: string;
   platform: Platform;
   appearance?: AppearanceOptions;
+  includeShopName?: boolean;
   includeProductName?: boolean;
   matchReferenceBowl?: boolean;
-}): RemotePromptConfig {
+}): RemotePromptConfig | undefined {
+  if (options.includeShopName === false) return undefined;
   return {
     key: "product.batch",
     variables: {

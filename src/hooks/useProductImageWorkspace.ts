@@ -17,6 +17,7 @@ import type {
   GenerationLine,
   Platform,
   PlatformSpec,
+  ShopNameMode,
   ThemeColor,
   UploadedImage,
 } from "../types";
@@ -39,6 +40,7 @@ interface Options {
 export default function useProductImageWorkspace(options: Options) {
   const { generationLine, setGenerationLine, onToast, onRecordHistory } = options;
   const [shopName, setShopName] = useState("");
+  const [shopNameMode, setShopNameMode] = useState<ShopNameMode>("with");
   const [productName, setProductName] = useState("");
   const [productNameMode, setProductNameMode] = useState<ProductImageProductNameMode>("with");
   // 记录上一次从图片自动填入 productName 的值；用户手动改过后这里不变，于是再换图也不会覆盖用户输入。
@@ -76,7 +78,7 @@ export default function useProductImageWorkspace(options: Options) {
   }
 
   function validate() {
-    if (!shopName.trim()) {
+    if (shopNameMode === "with" && !shopName.trim()) {
       onToast("请填写店铺名称", "error");
       return false;
     }
@@ -118,6 +120,7 @@ export default function useProductImageWorkspace(options: Options) {
 
   async function runProduct(snapshot: {
     shopName: string;
+    shopNameMode: ShopNameMode;
     productName: string;
     platform: Platform;
     currentPlatform: PlatformSpec;
@@ -126,6 +129,7 @@ export default function useProductImageWorkspace(options: Options) {
     brandStyle: BrandStyle | "";
     productNameMode: ProductImageProductNameMode;
   }) {
+    const includeShopName = snapshot.shopNameMode === "with";
     const includeProductName = snapshot.productNameMode === "with";
     const productNameForGeneration = includeProductName ? snapshot.productName : "";
     const appearance = {
@@ -164,13 +168,14 @@ export default function useProductImageWorkspace(options: Options) {
         snapshot.productName,
         snapshot.platform,
         appearance,
-        { includeProductName }
+        { includeShopName, includeProductName }
       ),
       promptConfig: buildProductPromptConfig({
         shopName: snapshot.shopName,
         productName: snapshot.productName,
         platform: snapshot.platform,
         appearance,
+        includeShopName,
         includeProductName,
       }),
       appearance,
@@ -186,6 +191,7 @@ export default function useProductImageWorkspace(options: Options) {
 
     const snapshot = {
       shopName: shopName.trim(),
+      shopNameMode,
       productName: productName.trim(),
       platform,
       currentPlatform,
@@ -206,6 +212,7 @@ export default function useProductImageWorkspace(options: Options) {
 
     const snapshot = {
       shopName: shopName.trim(),
+      shopNameMode,
       productName: productName.trim(),
       platform,
       currentPlatform,
@@ -241,6 +248,8 @@ export default function useProductImageWorkspace(options: Options) {
     setGenerationLine,
     shopName,
     setShopName,
+    shopNameMode,
+    setShopNameMode,
     productName,
     setProductName,
     productNameMode,

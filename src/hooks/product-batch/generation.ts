@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import type { GenerationItem } from "../../types";
+import type { GenerationItem, ShopNameMode } from "../../types";
 import { buildProductBatchPromptConfig } from "../../lib/prompt-config";
 import { buildProductBatchPrompt } from "../../lib/prompts";
 import { resolveProductBatchReferenceImages } from "../../lib/product-batch";
@@ -17,6 +17,7 @@ export function createProductBatchRunner({ onToast, onRecordHistory, createProdu
     syncedStyleImages: UploadedImage[],
     snapshot: {
       shopName: string;
+      shopNameMode: ShopNameMode;
       platform: Platform;
       currentPlatform: PlatformSpec;
       generationLine: GenerationLine;
@@ -27,6 +28,7 @@ export function createProductBatchRunner({ onToast, onRecordHistory, createProdu
     }
   ): Promise<RunOneResult | null> {
     const resolvedProductName = sourceImage.productName.trim() || "未命名产品";
+    const includeShopName = snapshot.shopNameMode === "with";
     const includeProductName = snapshot.productNameMode === "with";
     const productNameForGeneration = includeProductName ? resolvedProductName : "";
     const referenceImages = resolveProductBatchReferenceImages(syncedStyleImages, sourceImage);
@@ -49,13 +51,14 @@ export function createProductBatchRunner({ onToast, onRecordHistory, createProdu
         resolvedProductName,
         snapshot.platform,
         appearance,
-        { includeProductName, matchReferenceBowl: snapshot.referenceBowlMode === "match" }
+        { includeShopName, includeProductName, matchReferenceBowl: snapshot.referenceBowlMode === "match" }
       ),
       promptConfig: buildProductBatchPromptConfig({
         shopName: snapshot.shopName,
         productName: resolvedProductName,
         platform: snapshot.platform,
         appearance,
+        includeShopName,
         includeProductName,
         matchReferenceBowl: snapshot.referenceBowlMode === "match",
       }),

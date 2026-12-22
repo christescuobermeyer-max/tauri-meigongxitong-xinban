@@ -1,6 +1,7 @@
 import type { BrandStyle, Platform, ThemeColor, UploadedImage } from "../types";
 import { PRODUCT_BATCH_MAX_IMAGES, type ProductBatchEntry } from "../lib/product-batch";
 import { getPlatform } from "../lib/platforms";
+import ProductShopNameFields, { type ProductShopNameProps } from "./ProductShopNameFields";
 import AppearanceFields from "./AppearanceFields";
 import PlatformSelect from "./PlatformSelect";
 import ImageUpload from "./ImageUpload";
@@ -8,9 +9,7 @@ import { IconSparkles } from "./Icons";
 import ProgressSteps from "./ProgressSteps";
 import type { ProductBatchProductNameMode, ProductBatchReferenceBowlMode } from "../hooks/useProductBatchWorkspace";
 
-interface Props {
-  shopName: string;
-  setShopName: (value: string) => void;
+interface Props extends ProductShopNameProps {
   platform: Platform | null;
   setPlatform: (value: Platform) => void;
   themeColor: ThemeColor | "";
@@ -36,6 +35,8 @@ interface Props {
 export default function ProductBatchGeneratePanel({
   shopName,
   setShopName,
+  shopNameMode,
+  setShopNameMode,
   platform,
   setPlatform,
   themeColor,
@@ -59,7 +60,7 @@ export default function ProductBatchGeneratePanel({
 }: Props) {
   const platformSpec = platform ? getPlatform(platform) : null;
   const batchBusy = entries.some((entry) => entry.item.status === "queued" || entry.item.status === "running");
-  const canSubmit = Boolean(platform) && shopName.trim().length > 0 && images.length > 0 && styleImages.length > 0 && !submitDisabled;
+  const canSubmit = Boolean(platform) && (shopNameMode === "without" || shopName.trim().length > 0) && images.length > 0 && styleImages.length > 0 && !submitDisabled;
   const source = platformSpec?.product.source;
   const target = platformSpec?.product.export;
   const fileHint = platformSpec?.product.maxBytes
@@ -77,17 +78,12 @@ export default function ProductBatchGeneratePanel({
         </div>
 
         <div className="card__body">
-          <div className="field">
-            <label className="field__label">店铺名称</label>
-            <input
-              className="input"
-              placeholder="例如：阿牛黄焖鸡米饭（火车站店）"
-              value={shopName}
-              onChange={(event) => setShopName(event.target.value)}
-              maxLength={40}
-            />
-            <span className="field__hint">会延续店铺名气质，让全店图风格更统一</span>
-          </div>
+          <ProductShopNameFields
+            shopName={shopName}
+            setShopName={setShopName}
+            shopNameMode={shopNameMode}
+            setShopNameMode={setShopNameMode}
+          />
 
           <div className="field">
             <label className="field__label">投放平台</label>
@@ -125,7 +121,7 @@ export default function ProductBatchGeneratePanel({
             <span className="field__hint">
               {productNameMode === "with"
                 ? "默认会把各产品名称分别替换到对应的全店图文案中"
-                : "不带产品名称时，只替换店铺名，不向画面写入产品名称"}
+                : "生成时会去掉参考设计风格图中的产品名称"}
             </span>
           </div>
 

@@ -75,7 +75,7 @@ export function buildProductPrompt(
   productName: string,
   platform: Platform,
   appearance: AppearanceOptions = {},
-  options: { includeProductName?: boolean } = {}
+  options: { includeShopName?: boolean; includeProductName?: boolean } = {}
 ): string {
   const name = shopName.trim();
   const product = productName.trim();
@@ -84,12 +84,16 @@ export function buildProductPrompt(
       ? "横版产品图"
       : "正方形产品图";
   const appearanceClause = buildAppearanceClause(appearance.themeColor, appearance.brandStyle);
+  const includeShopName = options.includeShopName !== false;
   const includeProductName = options.includeProductName !== false;
   const productNameIntro = includeProductName ? `产品名称：${product}。` : "生成时产品名称为空。";
   const productNameInstruction = includeProductName
     ? `并写入产品名称“${product}”在图中。`
     : "不要写入产品名称文字，也不要保留参考产品图中的原产品名或其他产品名称文字。";
-  return `输入的店铺名：${name}。${productNameIntro}请参考输入的店铺名，将上传的产品图中的主题背景重新设计更加具有视觉冲击力和吸引力的背景图，${productNameInstruction}保持上传产品图中的主体食物不变，只强化背景氛围、光影层次和整体视觉吸引力，生成一张适合外卖平台展示的${layout}。${appearanceClause}`;
+  const shopInstruction = includeShopName
+    ? `输入的店铺名：${name}。请参考输入的店铺名设计画面，并在图中准确写入店铺名“${name}”。`
+    : "不要写入店铺名称，也不要保留参考产品图中的店名或店铺标识。";
+  return `${shopInstruction}${productNameIntro}将上传的产品图中的主题背景重新设计更加具有视觉冲击力和吸引力的背景图，${productNameInstruction}保持上传产品图中的主体食物不变，只强化背景氛围、光影层次和整体视觉吸引力，生成一张适合外卖平台展示的${layout}。${appearanceClause}`;
 }
 
 export function buildProductBatchPrompt(
@@ -97,19 +101,26 @@ export function buildProductBatchPrompt(
   productName: string,
   platform: Platform,
   appearance: AppearanceOptions = {},
-  options: { includeProductName?: boolean; matchReferenceBowl?: boolean } = {}
+  options: { includeShopName?: boolean; includeProductName?: boolean; matchReferenceBowl?: boolean } = {}
 ): string {
   const name = shopName.trim();
   const product = productName.trim();
   const layout = platform === "meituan" ? "横版产品图" : "正方形产品图";
   const appearanceClause = buildAppearanceClause(appearance.themeColor, appearance.brandStyle);
+  const includeShopName = options.includeShopName !== false;
   const includeProductName = options.includeProductName !== false;
   const productNameIntro = includeProductName ? `产品名称：${product}。` : "生成时产品名称为空。";
-  const copyReplacement = includeProductName
-    ? `请把第1张图中的店铺名、产品名或其他原有产品文案替换为店铺名“${name}”和产品名称“${product}”，并自然融入原参考图的文案排版区域。`
-    : `请把第1张图中的店铺名、产品名或其他原有产品文案替换为店铺名“${name}”；生成时产品名称为空，不要写入产品名称文字，也不要保留参考设计风格图里的原产品名。`;
+  const shopIntro = includeShopName ? `输入的店铺名：${name}。` : "";
+  const copyReplacement = !includeShopName
+    ? "不要写入店铺名称，清除两张参考图中的店名、店铺标识和原产品文案。" +
+      (includeProductName
+        ? `仅在原文案排版区域写入产品名称“${product}”。`
+        : "不要写入产品名称文字，原文案区域用周围背景自然补齐。")
+    : includeProductName
+      ? `请把第1张图中的店铺名、产品名或其他原有产品文案替换为店铺名“${name}”和产品名称“${product}”，并自然融入原参考图的文案排版区域。`
+      : `请把第1张图中的店铺名、产品名或其他原有产品文案替换为店铺名“${name}”；生成时产品名称为空，不要写入产品名称文字，也不要保留参考设计风格图里的原产品名。`;
   const bowlConsistencyClause = options.matchReferenceBowl
     ? "若第1张参考设计风格图中有碗，最终图必须沿用第1张参考设计风格图中的碗，保持碗的形状、颜色、材质和边缘轮廓一致，不得改成其他碗或改变碗的颜色；只替换碗中的食物为第2张产品图中的真实食物，不要保留第1张图的原食物。若第1张图没有碗，不要额外添加碗。"
     : "";
-  return `输入的店铺名：${name}。${productNameIntro}本次请求只包含两张参考图：第1张传给系统的参考图为参考设计风格图，第2张传给系统的参考图为当前需要生成的产品图。这里的第1张和第2张只代表本次单张生成请求中的两张参考图，不是产品图列表中的第1张或第2张；即使用户一次上传多张产品图，每次只从产品图列表中取当前正在生成的这一张产品图，与同一张参考设计风格图组成两图请求。请严格区分两张图的用途：以第1张参考设计风格图作为最终画面的版式模板，必须保留第1张图的背景氛围、构图结构、光影层次、配色方向和文案排版位置，让最终图一眼能看出延续了第1张图的设计风格。把第2张产品图中的真实食物主体替换进第1张图的产品主体位置，必须保留第2张图中的真实产品主体，不能凭空更换成其他食物，也不能继续保留第1张图中的原产品主体。${copyReplacement}${bowlConsistencyClause}生成一张适合外卖平台展示的${layout}。不要只根据第2张产品图单独重新设计背景，不要忽略第1张参考设计风格图，不要出现促销价格、满减信息、二维码、地址、电话、联系方式或其他无关营销元素。${appearanceClause}`;
+  return `${shopIntro}${productNameIntro}本次请求只包含两张参考图：第1张传给系统的参考图为参考设计风格图，第2张传给系统的参考图为当前需要生成的产品图。这里的第1张和第2张只代表本次单张生成请求中的两张参考图，不是产品图列表中的第1张或第2张；即使用户一次上传多张产品图，每次只从产品图列表中取当前正在生成的这一张产品图，与同一张参考设计风格图组成两图请求。请严格区分两张图的用途：以第1张参考设计风格图作为最终画面的版式模板，必须保留第1张图的背景氛围、构图结构、光影层次、配色方向和文案排版位置，让最终图一眼能看出延续了第1张图的设计风格。把第2张产品图中的真实食物主体替换进第1张图的产品主体位置，必须保留第2张图中的真实产品主体，不能凭空更换成其他食物，也不能继续保留第1张图中的原产品主体。${copyReplacement}${bowlConsistencyClause}生成一张适合外卖平台展示的${layout}。不要只根据第2张产品图单独重新设计背景，不要忽略第1张参考设计风格图，不要出现促销价格、满减信息、二维码、地址、电话、联系方式或其他无关营销元素。${appearanceClause}`;
 }

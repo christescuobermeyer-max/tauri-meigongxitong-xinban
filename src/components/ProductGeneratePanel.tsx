@@ -6,6 +6,7 @@ import type {
   UploadedImage,
 } from "../types";
 import { getPlatform } from "../lib/platforms";
+import ProductShopNameFields, { type ProductShopNameProps } from "./ProductShopNameFields";
 import AppearanceFields from "./AppearanceFields";
 import PlatformSelect from "./PlatformSelect";
 import ImageUpload from "./ImageUpload";
@@ -13,9 +14,7 @@ import { IconSparkles } from "./Icons";
 import ProgressSteps from "./ProgressSteps";
 import type { ProductImageProductNameMode } from "../hooks/useProductImageWorkspace";
 
-interface Props {
-  shopName: string;
-  setShopName: (v: string) => void;
+interface Props extends ProductShopNameProps {
   productName: string;
   setProductName: (v: string) => void;
   productNameMode: ProductImageProductNameMode;
@@ -38,6 +37,8 @@ interface Props {
 export default function ProductGeneratePanel({
   shopName,
   setShopName,
+  shopNameMode,
+  setShopNameMode,
   productName,
   setProductName,
   productNameMode,
@@ -59,7 +60,7 @@ export default function ProductGeneratePanel({
   const platformSpec = platform ? getPlatform(platform) : null;
   const includeProductName = productNameMode === "with";
   const canSubmit =
-    Boolean(platform) && shopName.trim().length > 0 && (!includeProductName || productName.trim().length > 0) && images.length > 0 && !submitDisabled;
+    Boolean(platform) && (shopNameMode === "without" || shopName.trim().length > 0) && (!includeProductName || productName.trim().length > 0) && images.length > 0 && !submitDisabled;
   const source = platformSpec?.product.source;
   const target = platformSpec?.product.export;
   const fileHint = platformSpec?.product.maxBytes
@@ -77,17 +78,12 @@ export default function ProductGeneratePanel({
         </div>
 
         <div className="card__body">
-          <div className="field">
-            <label className="field__label">店铺名称</label>
-            <input
-              className="input"
-              placeholder="例如：阿牛黄焖鸡米饭（火车站店）"
-              value={shopName}
-              onChange={(e) => setShopName(e.target.value)}
-              maxLength={40}
-            />
-            <span className="field__hint">会结合店铺名气质，对产品图做更精致的视觉重设计</span>
-          </div>
+          <ProductShopNameFields
+            shopName={shopName}
+            setShopName={setShopName}
+            shopNameMode={shopNameMode}
+            setShopNameMode={setShopNameMode}
+          />
 
           <div className="field">
             <label className="field__label">投放平台</label>
@@ -112,7 +108,7 @@ export default function ProductGeneratePanel({
             <span className="field__hint">
               {includeProductName
                 ? "默认会把产品名称写入设计图文案中"
-                : "不带产品名称时，只参考店铺名和产品图，不向画面写入产品名称"}
+                : "生成时会去掉参考图中的产品名称"}
             </span>
           </div>
 
