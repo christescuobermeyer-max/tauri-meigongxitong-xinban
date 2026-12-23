@@ -34,7 +34,7 @@ export default function ProductBatchWorkspacePage({ slots, elapsed, globalBusy =
             >
               <span className="product-batch-tabs__label">{TAB_LABELS[index]}</span>
               {slotItem.shopName.trim() && (
-                <span className="product-batch-tabs__shop">{slotItem.shopName.trim()}</span>
+                <span className="product-batch-tabs__shop" title={slotItem.shopName.trim()}>{slotItem.shopName.trim()}</span>
               )}
               {status && <span className="product-batch-tabs__status">{status}</span>}
             </button>
@@ -43,6 +43,7 @@ export default function ProductBatchWorkspacePage({ slots, elapsed, globalBusy =
       </div>
 
       <ProductBatchGeneratePanel
+        storeLabel={TAB_LABELS[activeIndex]}
         shopName={slot.shopName}
         setShopName={slot.setShopName}
         shopNameMode={slot.shopNameMode}

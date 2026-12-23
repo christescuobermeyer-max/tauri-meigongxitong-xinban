@@ -55,7 +55,7 @@ export default function useProductBatchWorkspace({
   const completedCount = getProductBatchCompletedCount(entries);
 
   function validateInputs() {
-    if (shopNameMode === "with" && !shopName.trim()) {
+    if (!shopName.trim()) {
       onToast("请填写店铺名称", "error");
       return false;
     }

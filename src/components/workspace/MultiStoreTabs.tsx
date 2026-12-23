@@ -29,7 +29,7 @@ export default function MultiStoreTabs({ tabs, active, onChange }: Props) {
           >
             <span className="multi-store-tabs__label">{tab.label}</span>
             {tab.shopName && (
-              <span className="multi-store-tabs__shop">{tab.shopName}</span>
+              <span className="multi-store-tabs__shop" title={tab.shopName}>{tab.shopName}</span>
             )}
             {tab.status && (
               <span className="multi-store-tabs__status">{tab.status}</span>

@@ -26,6 +26,7 @@ export default function ProductImageWorkspacePage({ slots, elapsed, globalBusy =
     <>
       <MultiStoreTabs tabs={tabs} active={active} onChange={setActive} />
       <ProductGeneratePanel
+        storeLabel={TAB_LABELS[active]}
         shopName={pi.shopName}
         setShopName={pi.setShopName}
         shopNameMode={pi.shopNameMode}

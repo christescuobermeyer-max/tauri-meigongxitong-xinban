@@ -78,7 +78,7 @@ export default function useProductImageWorkspace(options: Options) {
   }
 
   function validate() {
-    if (shopNameMode === "with" && !shopName.trim()) {
+    if (!shopName.trim()) {
       onToast("请填写店铺名称", "error");
       return false;
     }

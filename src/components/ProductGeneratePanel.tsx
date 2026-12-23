@@ -35,6 +35,7 @@ interface Props extends ProductShopNameProps {
 }
 
 export default function ProductGeneratePanel({
+  storeLabel,
   shopName,
   setShopName,
   shopNameMode,
@@ -59,8 +60,9 @@ export default function ProductGeneratePanel({
 }: Props) {
   const platformSpec = platform ? getPlatform(platform) : null;
   const includeProductName = productNameMode === "with";
+  const shopMissing = !shopName.trim();
   const canSubmit =
-    Boolean(platform) && (shopNameMode === "without" || shopName.trim().length > 0) && (!includeProductName || productName.trim().length > 0) && images.length > 0 && !submitDisabled;
+    Boolean(platform) && !shopMissing && (!includeProductName || productName.trim().length > 0) && images.length > 0 && !submitDisabled;
   const source = platformSpec?.product.source;
   const target = platformSpec?.product.export;
   const fileHint = platformSpec?.product.maxBytes
@@ -79,6 +81,7 @@ export default function ProductGeneratePanel({
 
         <div className="card__body">
           <ProductShopNameFields
+            storeLabel={storeLabel}
             shopName={shopName}
             setShopName={setShopName}
             shopNameMode={shopNameMode}
@@ -151,7 +154,7 @@ export default function ProductGeneratePanel({
               onClick={onGenerate}
             >
               <IconSparkles style={{ width: 14, height: 14 }} />
-              {busy ? "制作中…" : "开始制作设计图"}
+              {busy ? "制作中…" : shopMissing ? "先填写店铺名称" : "开始制作设计图"}
             </button>
             {busy && (
               <ProgressSteps

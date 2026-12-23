@@ -33,6 +33,7 @@ interface Props extends ProductShopNameProps {
 }
 
 export default function ProductBatchGeneratePanel({
+  storeLabel,
   shopName,
   setShopName,
   shopNameMode,
@@ -60,7 +61,8 @@ export default function ProductBatchGeneratePanel({
 }: Props) {
   const platformSpec = platform ? getPlatform(platform) : null;
   const batchBusy = entries.some((entry) => entry.item.status === "queued" || entry.item.status === "running");
-  const canSubmit = Boolean(platform) && (shopNameMode === "without" || shopName.trim().length > 0) && images.length > 0 && styleImages.length > 0 && !submitDisabled;
+  const shopMissing = !shopName.trim();
+  const canSubmit = Boolean(platform) && !shopMissing && images.length > 0 && styleImages.length > 0 && !submitDisabled;
   const source = platformSpec?.product.source;
   const target = platformSpec?.product.export;
   const fileHint = platformSpec?.product.maxBytes
@@ -79,6 +81,7 @@ export default function ProductBatchGeneratePanel({
 
         <div className="card__body">
           <ProductShopNameFields
+            storeLabel={storeLabel}
             shopName={shopName}
             setShopName={setShopName}
             shopNameMode={shopNameMode}
@@ -180,7 +183,7 @@ export default function ProductBatchGeneratePanel({
                 ? `正在上传素材到 OSS（${images.length + styleImages.length} 张）…`
                 : busy
                   ? "制作中…"
-                  : "开始制作全店图"}
+                  : shopMissing ? "先填写店铺名称" : "开始制作全店图"}
             </button>
             {uploadingOss && (
               <div className="upload-progress-banner" role="status" aria-live="polite">

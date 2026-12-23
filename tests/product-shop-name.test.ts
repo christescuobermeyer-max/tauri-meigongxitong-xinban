@@ -35,9 +35,9 @@ for (const [Panel, prompt, config] of [
       equal(Boolean(remote), includeShopName);
       if (remote) equal(remote.variables.includeProductName, includeProductName);
 
-      for (const name of [shopName, "  "]) {
+      for (const name of [shopName, "", "  "]) {
         const html = renderToStaticMarkup(createElement<PanelProps>(Panel, {
-          shopName: name, productName, platform: "meituan",
+          storeLabel: "店铺2", shopName: name, productName, platform: "meituan",
           shopNameMode: includeShopName ? "with" : "without",
           productNameMode: includeProductName ? "with" : "without",
           images: [image], styleImages: [image], entries: [], referenceBowlMode: "free",
@@ -48,13 +48,19 @@ for (const [Panel, prompt, config] of [
           setPlatform: noop, setThemeColor: noop, setBrandStyle: noop, setReferenceBowlMode: noop,
           setImages: noop, setStyleImages: noop, onGenerate: noop,
         }));
+        ok(html.includes("店铺2 店铺名称"), "标明当前店铺编号");
+        ok(html.includes(">必填</span>"));
+        ok(html.indexOf("店铺2 店铺名称") < html.indexOf("店铺名称显示方式"));
         match(html, /店铺名称显示方式.*>带店铺名称<.*>不带店铺名称</);
         const input = html.match(/<input[^>]*maxLength="40"[^>]*>/)?.[0];
         ok(input);
-        equal(input.includes("disabled"), !includeShopName);
+        equal(input.includes("disabled"), false);
+        ok(input.includes("required"));
+        if (!name.trim()) ok(html.includes("上方店铺标签"));
         const button = html.match(/<button[^>]*btn--primary[^>]*>/)?.[0];
         ok(button);
-        equal(button.includes("disabled"), includeShopName && !name.trim());
+        equal(button.includes("disabled"), !name.trim());
+        equal(html.includes("先填写店铺名称"), !name.trim());
       }
     }
   }
