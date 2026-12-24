@@ -77,7 +77,9 @@ pub(crate) async fn store_diagnosis_analyze(
 ) -> Result<Json<serde_json::Value>, GatewayError> {
     let user = verify_access_token(&state, &headers).await?;
     store_diagnosis::run(user, req).await.map(Json).map_err(|code| match code {
-        422 => GatewayError { status: StatusCode::UNPROCESSABLE_ENTITY, message: "截图格式、尺寸或可识别内容不足，请换清晰的顾客点餐页".into() },
+        400 => GatewayError { status: StatusCode::BAD_REQUEST, message: "截图格式或尺寸不支持，请重新选择图片".into() },
+        422 => GatewayError { status: StatusCode::UNPROCESSABLE_ENTITY, message: "未识别到单店点餐页，请框选一家店的店名和商品区域".into() },
+        502 => GatewayError::bad_gateway("云端识图未返回有效分析，可先手动编辑，避免重复提交"),
         429 => GatewayError::too_many_requests("分析请求较多或正在处理中，请稍后再试"),
         _ => GatewayError::bad_gateway("店铺截图分析暂不可用，请稍后再试"),
     })

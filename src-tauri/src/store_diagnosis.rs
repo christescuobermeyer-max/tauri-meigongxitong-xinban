@@ -82,9 +82,9 @@ fn evidence(v: &Value) -> Option<Value> {
     }
     Some(json!({"text":text(&v["text"],100)?,"box":[x,y,w,h]}))
 }
-fn parse(raw: &str, id: uuid::Uuid) -> Option<Value> {
+fn parse_report(raw: &str, id: uuid::Uuid) -> Result<Value, u16> {
     if raw.len() > 48000 {
-        return None;
+        return Err(502);
     }
     let v: Value = serde_json::from_str(
         raw.trim()
@@ -92,26 +92,34 @@ fn parse(raw: &str, id: uuid::Uuid) -> Option<Value> {
             .trim_matches('`')
             .trim(),
     )
-    .ok()?;
-    let arr = v["items"].as_array()?;
+    .map_err(|_| 502u16)?;
+    if v["isStorePage"] == false {
+        return Err(422);
+    }
+    let arr = v["items"].as_array().ok_or(502u16)?;
+    // 兼容旧模板以空数组表示非点餐页。已识别店铺却无文案时，单独报模型结果异常。
+    if arr.is_empty() && v["isStorePage"] != true {
+        return Err(422);
+    }
     let mut items = vec![];
     for key in KEYS {
         let mut found = arr.iter().filter(|it| it["key"] == key);
         let it = found.next().filter(|_| found.next().is_none());
         let valid = it.and_then(|i| {
-            let status = text(&i["status"], 10)?;
-            if !matches!(status, "observed" | "unclear") {
-                return None;
-            }
+            // 文案和定位分别校验。无效框不参与标注，也不能使整项诊断消失。
             let ev: Vec<_> = i["evidence"]
-                .as_array()?
-                .iter()
+                .as_array()
+                .into_iter()
+                .flatten()
                 .filter_map(evidence)
                 .take(4)
                 .collect();
-            if ev.is_empty() {
-                return None;
-            }
+            let status = match i["status"].as_str() {
+                Some("observed") if !ev.is_empty() => "observed",
+                Some("observed" | "unclear") => "unclear",
+                _ if v["isStorePage"] == true => "unclear",
+                _ => return None,
+            };
             let current = text(&i["current"], 80)?;
             let advice = text(&i["advice"], 80)?;
             Some(json!({"key":key,"status":status,"current":current,"advice":advice,"evidence":ev}))
@@ -120,17 +128,29 @@ fn parse(raw: &str, id: uuid::Uuid) -> Option<Value> {
             || json!({"key":key,"status":"missing","evidence":[],"current":"","advice":""}),
         ));
     }
+    let usable = items.iter().filter(|it| it["status"] != "missing").count();
+    let located = items
+        .iter()
+        .filter(|it| it["evidence"][0].is_object())
+        .count();
+    eprintln!(
+        "store_diagnosis items={} usable={usable} located={located}",
+        arr.len()
+    );
+    if usable == 0 {
+        return Err(502);
+    }
     let platform = match v["platform"].as_str() {
         Some(p @ ("meituan" | "taobao")) => p,
         _ => "unknown",
     };
-    Some(
+    Ok(
         json!({"schemaVersion":1,"requestId":id,"storeName":text(&v["storeName"],64),"platform":platform,"items":items}),
     )
 }
 pub async fn run(user: String, req: Request) -> Result<Value, u16> {
     if !validate(&req) {
-        return Err(422);
+        return Err(400);
     }
     {
         let mut seen = RECENT.lock().map_err(|_| 503u16)?;
@@ -163,7 +183,7 @@ pub async fn run(user: String, req: Request) -> Result<Value, u16> {
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": [
-                {"type":"text","text":"请分析顾客端店铺截图，按约定返回 JSON。"},
+                {"type":"text","text":"先判断是否为顾客点餐页。只要能辨认一家店铺，优先写完八项现状和建议，再附可确定的坐标。按约定返回 JSON。"},
                 {"type":"image_url","image_url":{"url":req.screenshot}}
             ]}
         ]
@@ -184,17 +204,10 @@ pub async fn run(user: String, req: Request) -> Result<Value, u16> {
     let response = resp.text().await.map_err(|_| 502u16)?;
     let raw =
         extract_text_from_response(BrandStoryProtocol::OpenAi, &response).map_err(|_| 502u16)?;
-    let report = parse(&raw, req.request_id).ok_or(502u16)?;
-    let count = report["items"]
-        .as_array()
-        .ok_or(502u16)?
-        .iter()
-        .filter(|item| item["status"] != "missing")
-        .count();
-    if count < 3 {
-        return Err(422);
-    }
-    Ok(report)
+    parse_report(&raw, req.request_id).map_err(|code| {
+        eprintln!("store_diagnosis response validation failed code={code}");
+        code
+    })
 }
 #[cfg(test)]
 mod tests {
@@ -230,16 +243,68 @@ mod tests {
             screenshot: "https://example.com".into()
         }));
         assert!(evidence(&json!({"text":"菜品","box":[0,0,1,2]})).is_none());
-        assert!(parse("不是 JSON", uuid::Uuid::nil()).is_none());
+        assert!(parse_report("不是 JSON", uuid::Uuid::nil()).is_err());
     }
     #[test]
     fn stable_order_and_duplicate_guard() {
         let i = json!({"key":"rating","status":"observed","current":"有评价","advice":"及时回复","evidence":[{"box":[0,0,1,1],"text":"评价"}]});
-        let process =
-            |items: Value| parse(&json!({"items":items}).to_string(), uuid::Uuid::nil()).unwrap();
+        let process = |items: Value| {
+            parse_report(&json!({"items":items}).to_string(), uuid::Uuid::nil()).unwrap()
+        };
         let v = process(json!([i]));
         assert_eq!(v["items"].as_array().unwrap().len(), 8);
         assert_eq!(v["items"][3]["status"], "observed");
-        assert_eq!(process(json!([i, i]))["items"][3]["status"], "missing");
+        let another =
+            json!({"key":"avatar","status":"observed","current":"字太小","advice":"放大店名"});
+        assert_eq!(
+            process(json!([i, i, another]))["items"][3]["status"],
+            "missing"
+        );
+    }
+
+    #[test]
+    fn copy_survives_unusable_or_missing_coordinates() {
+        for located in [0, 1, 2, 8] {
+            let mut items = vec![];
+            for (i, key) in KEYS.iter().enumerate() {
+                let coords = if i < located {
+                    json!([0.1, 0.2, 0.07, 0.2])
+                } else {
+                    json!([100, 200, 70, 200])
+                };
+                items.push(json!({"key":key,"status":"observed","current":"新客要逐栏找招牌","advice":"把招牌放到首栏","evidence":[{"text":"分类","box":coords}]}));
+            }
+            let raw = json!({"isStorePage":true,"items":items});
+            let result = parse_report(&raw.to_string(), uuid::Uuid::nil()).unwrap();
+            let rows = result["items"].as_array().unwrap();
+            assert_eq!(rows.len(), 8);
+            assert_eq!(
+                rows.iter().filter(|x| x["evidence"][0].is_object()).count(),
+                located
+            );
+            assert!(rows.iter().all(|x| x["advice"] == "把招牌放到首栏"));
+        }
+    }
+    #[test]
+    fn partial_page_and_rejections_have_distinct_outcomes() {
+        let id = uuid::Uuid::nil();
+        let raw = json!({"items":[{"key":"combos","status":"observed","current":"单品选择多","advice":"组合一份单人餐"}]});
+        assert_eq!(
+            parse_report(&raw.to_string(), id).unwrap()["items"][6]["advice"],
+            "组合一份单人餐"
+        );
+        let mut other = raw.clone();
+        other["isStorePage"] = json!(false);
+        assert_eq!(parse_report(&other.to_string(), id), Err(422));
+        assert_eq!(parse_report(r#"{"items":[]}"#, id), Err(422));
+        assert_eq!(
+            parse_report(r#"{"isStorePage":true,"items":[]}"#, id),
+            Err(502)
+        );
+        assert_eq!(parse_report("bad output", id), Err(502));
+        assert_eq!(
+            parse_report(r#"{"items":[{"key":"dishes","status":"missing"}]}"#, id),
+            Err(502)
+        );
     }
 }
