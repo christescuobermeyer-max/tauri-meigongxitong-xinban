@@ -149,8 +149,8 @@ export function drawReport(canvas: HTMLCanvasElement, image: HTMLCanvasElement, 
   let missing = 0;
   points.forEach((p, i) => {
     if (!p) {
-      if (!missing) text("待补图", 36, height - 50, 13, muted, 600);
-      marker(i, 98 + 31 * missing++, height - 50);
+      if (!missing) text("另见建议", 36, height - 50, 13, muted, 600);
+      marker(i, 108 + 30 * missing++, height - 50);
       return;
     }
     const item = report.items[i];

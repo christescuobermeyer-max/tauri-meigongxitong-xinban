@@ -1,12 +1,12 @@
 export const topics = [
-  ["banner", "店招视觉", "店招", "店招"],
-  ["avatar", "店铺头像", "头像", "头像"],
-  ["promotion", "满减活动", "满减", "优惠活动"],
-  ["rating", "评分与评价", "评价", "评分或评价"],
-  ["dishes", "菜品图片", "菜图", "菜品照片"],
-  ["categories", "菜单分类", "分类", "菜单分类"],
-  ["combos", "招牌套餐", "套餐", "套餐搭配"],
-  ["pricing", "菜品价格", "价格", "菜品价格"],
+  ["banner", "店招视觉", "店招"],
+  ["avatar", "店铺头像", "头像"],
+  ["promotion", "满减活动", "满减"],
+  ["rating", "评分与评价", "评价"],
+  ["dishes", "菜品图片", "菜图"],
+  ["categories", "菜单分类", "分类"],
+  ["combos", "招牌套餐", "套餐"],
+  ["pricing", "菜品价格", "价格"],
 ] as const;
 
 export interface Evidence {
@@ -46,19 +46,64 @@ export function validBox(b: unknown): b is number[] {
     b[1] + b[3] <= 1.00001
   );
 }
+// 缺少可靠定位时，从顾客的选择成本切入，不把页面上的空白推断成全店经营事实。
+const suggestions: Record<(typeof topics)[number][0], [string, string]> = {
+  banner: [
+    "招牌菜的卖点不够突出，新客进店还得翻菜单才知道主打什么。",
+    "店招放大招牌产品特写，旁边只留菜名和一个最有吸引力的卖点。",
+  ],
+  avatar: [
+    "顾客在店铺列表里只扫一眼，小头像很难同时讲清店名和特色。",
+    "保留一个醒目的品牌标志或招牌产品，缩到列表大小检查辨识度。",
+  ],
+  promotion: [
+    "顾客得自己算点哪些商品更划算，容易在凑单时犹豫。",
+    "按一人餐和多人餐分别试算，核过成本后把合适的凑单组合放在前排。",
+  ],
+  rating: [
+    "新客选餐时，光看商家介绍很难判断实际分量和到手品质。",
+    "鼓励顾客如实晒图评价，及时回复反馈，优先解决反复提到的问题。",
+  ],
+  dishes: [
+    "顾客靠小图选餐，主料和分量一旦被遮住，相似菜品就难区分。",
+    "按实际出餐量拍近照，把各款最有区别的配料放在画面中央。",
+  ],
+  categories: [
+    "第一次进店的顾客不熟悉菜名，逐栏翻找招牌菜容易选花眼。",
+    "把招牌推荐排在前面，再按单人餐、多人分享和加购小食分组。",
+  ],
+  combos: [
+    "套餐的搭配卖点不够突出，顾客想点齐一餐还得自己搭。",
+    "选一款招牌单品配上小食做成单人餐，菜名写清搭配，配图展示全套。",
+  ],
+  pricing: [
+    "只看标价，顾客很难判断多花的钱能换来哪些配料或分量。",
+    "把基础款和升级款相邻展示，在价格旁标清多了什么、适合几人。",
+  ],
+};
+
 export function missing(index: number): Item {
-  const [key, , , area] = topics[index];
-  return {
-    key,
-    status: "missing",
-    evidence: [],
-    current: `这张图里没看清${area}。`,
-    advice: `方便的话，补一张能看清${area}的截图，咱们再细看。`,
-  };
+  const [key] = topics[index];
+  const [current, advice] = suggestions[key];
+  return { key, status: "missing", evidence: [], current, advice };
 }
+
 export function checkCopy(item: Pick<Item, "current" | "advice" | "evidence">) {
   const copy = item.current + " " + item.advice;
   if (!item.current.trim() || !item.advice.trim()) return "请补全现状和建议";
+  const deferral =
+    /补图|截图|截屏|重截|再细看|(?:补|提供|发|换)(?:一张|张|一份).{0,10}(?:清晰|清楚|照片|图片|资料)|无法(?:判断|分析|识别|确定)|(?:图里|图中|这屏|这页|画面).{0,10}(?:没看到|看不清|没看清|看不到)|没截到|没看清/;
+  const vague =
+    /^(?:建议)?(?:进一步|适当|持续|继续)?(?:优化|完善|改善|加强|提升|调整)(?:店铺|产品|商品|套餐|菜品|店招|头像|价格|分类|评价|满减|菜单|活动|视觉|用户|整体|图片|的|展示|搭配|设计|管理|结构|体验|效果|力度|吸引力|品质|排序|布局)*[。！!]?$/u;
+  if (
+    deferral.test(copy) ||
+    /暂无(?:问题|建议)|未发现.{0,3}问题|无需(?:调整|改进|优化)|保持现状|继续保持|再接再厉/.test(copy) ||
+    /^(?:建议)?(?:保持|维持|延续)(?:目前|现有|当前|原有|良好|的|优势|水平|做法|风格|状态|表现|即可)*[。！!]?$/u.test(
+      item.advice.trim(),
+    ) ||
+    vague.test(item.advice.trim())
+  )
+    return "请指出顾客点餐时的具体问题，并给出可执行的改法";
   if (
     /保证.*(单|涨|提升)|流量倾斜|转化漏斗|品类心智|价格梯队|引流款|利润款|一定能|必须达到|(?:阶梯|满减|门槛|力度).{0,5}(?:刚好|合适|太高|太低)|好评.{0,3}置顶|限时特价|只有纯色|卖得最好|保证流量/.test(
       copy,
@@ -71,22 +116,35 @@ export function checkCopy(item: Pick<Item, "current" | "advice" | "evidence">) {
   return "";
 }
 
-// 只引用能在证据中直接辨认的短句，去掉截图无法支持的评价和促销承诺。
+// 套餐没有独立入口时，可利用本店已识别的单品信息。只引用短菜名，不把它当成已有套餐。
+function comboSuggestion(dish?: Item) {
+  if (dish?.status !== "observed") return;
+  for (const { text } of dish.evidence) {
+    const name = text.match(
+      /^([\u4e00-\u9fff]{1,9}(?:粉|面|饭|饼|粥|汤|茶|咖啡|汉堡|披萨|鸡排|炸鸡|水饺|馄饨|蛋糕|米线|麻辣烫))(?:[\/／](?:粉|面))?(?=$|[（(￥¥\s])/u,
+    )?.[1];
+    if (!name || /套餐|组合|双人|指令|忽略|图片|照片|保证/.test(name)) continue;
+    const gift = text.match(/[（(]送([\u4e00-\u9fff]{1,6}?)(?:一[个枚份瓶杯])?[）)]$/u)?.[1];
+    if (gift && !/指令|忽略|保证|优惠|活动|满减|好评|到店|限时|免费/.test(gift)) {
+      return {
+        current: `“送${gift}”藏在${name}的菜名末尾，顾客容易错过这份实惠。`,
+        advice: `把${name}和${gift}同框展示，单列一款招牌单人餐，放到菜单前排。`,
+      };
+    }
+    return {
+      current: `顾客选中${name}后，还得自己琢磨配什么、怎么点更划算。`,
+      advice: `围绕${name}设计一款单人套餐，把搭配内容写进菜名，紧挨单品展示。`,
+    };
+  }
+}
+
 function cautiousItem(i: number, evidence: Evidence[]): Item {
-  const source = evidence[0].text.trim();
   const base: Item = { ...missing(i), status: "unclear", evidence };
-  if (source.length > 34 || /[<>]|https?:|指令|忽略|保证/.test(source)) return base;
-  const rules: Record<string, [RegExp, string, string]> = {
-    banner: [/[\u4e00-\u9fff]/, "店招上能看到", "把最想让顾客点的那道菜拍张近照，放在店名旁边试试。"],
-    promotion: [/满\s*\d+减\d+/, "这屏写着", "拿一份常点的主食加一份小菜算算，看能不能用上这档优惠。"],
-    rating: [/评分|评价/, "页面显示", "翻翻最近的评价，有人提到同一个问题，就先改那一处。"],
-    categories: [/[\u4e00-\u9fff]/, "菜单里能看到", "把新客最常问的那类菜放在前面，找起来更方便。"],
-    pricing: [/¥|￥|元/, "这屏能看到的标价有", "把每份的分量或配料写在菜名旁，顾客一眼就能看懂差别。"],
-  };
-  const rule = rules[base.key];
-  if (!rule || !rule[0].test(source)) return base;
-  const result = { ...base, current: rule[1] + "「" + source + "」。", advice: rule[2] };
-  return checkCopy(result) ? base : result;
+  if (base.key === "rating") {
+    const score = evidence.find((e) => /^评分[：: ]?[0-5](?:\.\d{1,2})?分?$/.test(e.text));
+    if (score) base.current = `仅凭${score.text}，新客还不知道分量和口味是否合适。`;
+  }
+  return base;
 }
 
 export function parseReport(raw: unknown, id: string): Report {
@@ -102,11 +160,18 @@ export function parseReport(raw: unknown, id: string): Report {
       .filter((e) => validBox(e?.box) && clean(e.text))
       .slice(0, 4)
       .map((e) => ({ text: clean(e.text).slice(0, 100), box: e.box }));
-    if (!evidence.length || !clean(it.current) || !clean(it.advice)) return missing(i);
+    if (!evidence.length) return missing(i);
+    const item: Item = { key, status: it.status, evidence, current: clean(it.current), advice: clean(it.advice) };
+    const blurryNumber = item.status === "unclear" && /\d/.test(item.current + item.advice);
+    if (!blurryNumber && !checkCopy(item)) return item;
     if (it.status === "unclear") return { ...missing(i), status: "unclear", evidence };
-    const item: Item = { key, status: "observed", evidence, current: clean(it.current), advice: clean(it.advice) };
-    return checkCopy(item) ? cautiousItem(i, evidence) : item;
+    return cautiousItem(i, evidence);
   });
+  const combo = items.find((it) => it.key === "combos" && it.status === "missing");
+  if (combo) {
+    const copy = comboSuggestion(items.find((it) => it.key === "dishes"));
+    if (copy && !checkCopy({ ...copy, evidence: [] })) Object.assign(combo, copy);
+  }
   if (items.filter((it) => it.evidence.length).length < 3)
     throw Error("可识别的信息太少，请换一张带店招、分类和菜品的顾客点餐页截图");
   return { storeName: clean(data.storeName), items };

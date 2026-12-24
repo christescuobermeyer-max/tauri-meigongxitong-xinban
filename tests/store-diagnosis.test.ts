@@ -1,5 +1,12 @@
 import { strict as assert } from "node:assert";
-import { topics, parseReport, checkCopy, editReport, layoutPoints } from "../src/lib/store-diagnosis/model";
+import {
+  missing,
+  topics,
+  parseReport,
+  checkCopy,
+  editReport,
+  layoutPoints,
+} from "../src/lib/store-diagnosis/model";
 import { verifyNumbers } from "../src/lib/store-diagnosis/local";
 
 const items = topics.map(([key]) => ({
@@ -75,3 +82,71 @@ const outlier = editReport(report, 0, { evidence: [{ text: "招牌", box: [0.04,
 assert.equal(layoutPoints(outlier.items, r)[0], null);
 const located = editReport(outlier, 0, { point: { x: 0.4, y: 0.13 } });
 assert.ok(layoutPoints(located.items, r)[0]);
+
+// 有真实商品、没有套餐区，也要给出顾客选餐时遇到的问题和具体搭配建议。
+const placeholder = /补图|补.{0,12}截图|再细看|没看清|没截到|这屏没看到|无法判断|继续保持|暂无建议/;
+const single = { text: "猪肝粉/面(送鸡蛋一个)", box: [0.25, 0.65, 0.45, 0.1] };
+const menu = items.map((item) =>
+  item.key === "dishes" ? { ...item, evidence: [single], current: "猪肝粉" } : item,
+);
+function diagnoseCombo(change: Partial<(typeof items)[number]>) {
+  return parseReport({ ...data, items: menu.map((it, i) => (i === 6 ? { ...it, ...change } : it)) }, "demo")
+    .items[6];
+}
+const absent = diagnoseCombo({ status: "missing", evidence: [], current: "", advice: "" });
+assert.equal(absent.status, "missing");
+assert.deepEqual(absent.evidence, []);
+assert.match(absent.current + absent.advice, /猪肝|送鸡蛋/);
+assert.match(absent.advice, /搭配|配上|组合|单人餐/);
+assert.equal(layoutPoints([absent], r)[0], null);
+
+for (const it of [
+  ...partial.items.filter((item) => item.status === "missing"),
+  verifyNumbers(report, [row]).items[2],
+  absent,
+  diagnoseCombo({ status: "unclear", evidence: [single], current: "没看清套餐搭配", advice: "请提供清晰截图" }),
+  diagnoseCombo({ current: "这屏没看到套餐。", advice: "方便的话补一张能看清套餐的截图，咱们再细看。" }),
+  diagnoseCombo({ current: "搭配很好。", advice: "继续保持。" }),
+  diagnoseCombo({ current: "套餐搭配合理。", advice: "保持现有做法即可。" }),
+  diagnoseCombo({ current: "套餐齐全。", advice: "建议进一步优化套餐搭配。" }),
+]) {
+  assert.doesNotMatch(it.current + it.advice, placeholder);
+  assert.ok(it.current.length > 10 && it.advice.length > 12);
+  assert.equal(checkCopy(it), "");
+}
+const concrete = {
+  evidence: [single],
+  current: "送蛋写在菜名末尾，顾客还要自己琢磨搭配。",
+  advice: "把猪肝粉和鸡蛋同框展示，在菜单前排单列一份单人餐。",
+};
+for (const status of ["observed", "unclear"]) {
+  const combo = diagnoseCombo({ status, ...concrete });
+  assert.equal(combo.status, status);
+  assert.equal(combo.current, concrete.current);
+  assert.equal(combo.advice, concrete.advice);
+}
+const blurry = diagnoseCombo({ ...concrete, status: "unclear", current: "招牌套餐售价28元。" });
+assert.doesNotMatch(blurry.current + blurry.advice, /28/);
+const another = parseReport({ ...data, items: items.slice(0, 4) }, "demo");
+assert.doesNotMatch(JSON.stringify(another), /猪肝|送鸡蛋/);
+
+for (const [i] of topics.entries()) {
+  const fallback = missing(i);
+  assert.equal(checkCopy(fallback), "");
+  assert.doesNotMatch(fallback.current + fallback.advice, placeholder);
+  assert.ok(fallback.current.length <= 38 && fallback.advice.length <= 38);
+}
+assert.equal(checkCopy({ ...concrete, advice: "给招牌粉补拍一张主料特写，把腰花摆在汤面上。" }), "");
+assert.ok(checkCopy({ ...concrete, advice: "建议补充一张套餐截图。" }));
+const tea = parseReport(
+  {
+    ...data,
+    items: [
+      ...items.slice(0, 4),
+      { ...menu[4], current: "茉莉奶茶", evidence: [{ ...single, text: "茉莉奶茶" }] },
+    ],
+  },
+  "demo",
+);
+assert.match(tea.items[6].advice, /茉莉奶茶/);
+assert.doesNotMatch(tea.items[6].advice, /猪肝|鸡蛋|赠蛋/);
