@@ -70,7 +70,7 @@ export default function DetailPagePage({
                 showProductName
               />
               <span className="field__hint">
-                模型生成尺寸 {DETAIL_PAGE_GENERATION_SIZE}，下载尺寸 {DETAIL_PAGE_EXPORT_SIZE.w}×{DETAIL_PAGE_EXPORT_SIZE.h}
+                生成尺寸 {DETAIL_PAGE_GENERATION_SIZE}，下载尺寸 {DETAIL_PAGE_EXPORT_SIZE.w}×{DETAIL_PAGE_EXPORT_SIZE.h}
               </span>
             </div>
 

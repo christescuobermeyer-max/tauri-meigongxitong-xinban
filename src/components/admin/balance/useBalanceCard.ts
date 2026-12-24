@@ -1,3 +1,4 @@
+import { serviceError } from "../../../lib/service-messages";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ForwardedRef } from "react";
 import { open as openExternal } from "@tauri-apps/plugin-shell";
 import { fetchBalance, openBalanceConsole, pauseLine, resumeLine, triggerBalanceLogin, type BalanceFetchResult, type BalanceLineDef } from "../../../lib/balance";
@@ -42,7 +43,7 @@ export function useBalanceCard(line: BalanceLineDef, ref: ForwardedRef<BalanceCa
     }
     if (result.reason === "expired") {
       setState({ status: "expired", lastFetchedAt: Date.now(),
-                 errorMessage: result.detail || "登录态已失效，请重新登录" });
+                 errorMessage: "登录态已失效，请重新登录" });
       return;
     }
     if (result.reason === "no_session") {
@@ -50,7 +51,7 @@ export function useBalanceCard(line: BalanceLineDef, ref: ForwardedRef<BalanceCa
       return;
     }
     setState({ status: "error", lastFetchedAt: Date.now(),
-               errorMessage: result.detail || result.reason || "未知错误" });
+               errorMessage: serviceError(result.detail).message });
   }, [line.id]);
 
   const refresh = useCallback(async () => {
@@ -61,7 +62,7 @@ export function useBalanceCard(line: BalanceLineDef, ref: ForwardedRef<BalanceCa
       applyResult(result);
     } catch (e) {
       if (!mountedRef.current) return;
-      setState({ status: "error", errorMessage: e instanceof Error ? e.message : String(e),
+      setState({ status: "error", errorMessage: serviceError(e).message,
                  lastFetchedAt: Date.now() });
     }
   }, [applyResult, line.id, line.supported]);
@@ -77,7 +78,7 @@ export function useBalanceCard(line: BalanceLineDef, ref: ForwardedRef<BalanceCa
       await refresh();
     } catch (e) {
       if (!mountedRef.current) return;
-      setState({ status: "error", errorMessage: e instanceof Error ? e.message : String(e),
+      setState({ status: "error", errorMessage: serviceError(e).message,
                  lastFetchedAt: Date.now() });
     }
   }, [line.id, line.supported, refresh]);
@@ -102,7 +103,7 @@ export function useBalanceCard(line: BalanceLineDef, ref: ForwardedRef<BalanceCa
         ...prev,
         consoleOpen: false,
         status: "error",
-        errorMessage: e instanceof Error ? e.message : String(e),
+        errorMessage: serviceError(e).message,
         lastFetchedAt: Date.now(),
       }));
       return;

@@ -1,6 +1,12 @@
 import { HEALTH_LABEL, lineUtilization, type GatewayStatsResponse } from "../../../lib/gateway-stats";
 import { formatLastSeen, formatLatency } from "../../../lib/line-health";
 
+function pauseLabel(source: string) {
+  if (source === "manual") return "手动暂停";
+  if (source === "balance_zero" || source === "gateway_auto_pause") return "余额或额度不足，已自动暂停";
+  return "已暂停";
+}
+
 export default function LineStatusTable({ stats }: { stats: GatewayStatsResponse }) {
   const queue = stats.queue;
   const health = stats.health.lines;
@@ -36,7 +42,7 @@ export default function LineStatusTable({ stats }: { stats: GatewayStatsResponse
                         <span
                           className="badge badge--danger"
                           style={{ marginLeft: 6 }}
-                          title={`${paused.reason}\n暂停时间：${paused.paused_at}\n来源：${paused.source}`}
+                          title={`${pauseLabel(paused.source)}\n暂停时间：${paused.paused_at}`}
                         >
                           已暂停
                         </span>

@@ -143,7 +143,9 @@ function sanitizeDownloadError(error: unknown, aborted: boolean, timeoutMs: numb
     return `请求超过 ${Math.round(timeoutMs / 1000)} 秒`;
   }
   const message = error instanceof Error ? error.message : String(error);
-  return message.replace(/https?:\/\/[^\s)]+/gi, "[OSS URL]");
+  if (/^HTTP [0-9]{3}$/.test(message) || message === "OSS 返回了空图片" || message === "OSS 返回的内容不是图片")
+    return message;
+  return "图片下载失败，请检查网络后重试";
 }
 
 function positiveInteger(value: number | undefined, fallback: number): number {

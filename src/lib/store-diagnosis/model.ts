@@ -1,3 +1,5 @@
+import { hasModelName } from "../service-messages";
+
 export const topics = [
   ["banner", "店招视觉", "店招"],
   ["avatar", "店铺头像", "头像"],
@@ -147,6 +149,11 @@ function cautiousItem(i: number, evidence: Evidence[]): Item {
   return base;
 }
 
+function reportText(value: unknown) {
+  const text = clean(value);
+  return hasModelName(text) ? "" : text;
+}
+
 export function parseReport(raw: unknown, id: string): Report {
   const data = raw as { schemaVersion: number; requestId: string; storeName: string; items: Item[] };
   if (data?.schemaVersion !== 1 || data.requestId !== id || !Array.isArray(data.items))
@@ -156,12 +163,12 @@ export function parseReport(raw: unknown, id: string): Report {
     const matches = data.items.filter((it) => it?.key === key);
     const it = matches[0];
     if (matches.length !== 1 || !["observed", "unclear"].includes(it.status)) return missing(i);
-    const current = clean(it.current);
-    const advice = clean(it.advice);
+    const current = reportText(it.current);
+    const advice = reportText(it.advice);
     if (!current || !advice) return missing(i);
     hasAnalysis = true;
     const evidence = (Array.isArray(it.evidence) ? it.evidence : [])
-      .filter((e) => validBox(e?.box) && clean(e.text))
+      .filter((e) => validBox(e?.box) && reportText(e.text))
       .slice(0, 4)
       .map((e) => ({ text: clean(e.text).slice(0, 100), box: e.box }));
     // 无坐标的文案可以进入报告，标号等销售手动放置。存疑的数字不能连带抹掉另一句建议。
@@ -190,7 +197,7 @@ export function parseReport(raw: unknown, id: string): Report {
     if (copy && !checkCopy({ ...copy, evidence: [] })) Object.assign(combo, copy);
   }
   if (!hasAnalysis) throw Error("云端未返回有效分析，可先手动编辑，避免重复提交");
-  return { storeName: clean(data.storeName), items };
+  return { storeName: reportText(data.storeName), items };
 }
 
 export function editReport(report: Report, index: number, change: Partial<Item>): Report {

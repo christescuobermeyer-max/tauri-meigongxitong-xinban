@@ -42,7 +42,7 @@ export function readableFailure(e: unknown) {
     return "云端识图未返回有效分析，可先手动编辑，避免重复提交";
   if (/429|重复提交|请求较多|限流/.test(message)) return "请求较多，请稍后再分析";
   if (/400|格式|尺寸/.test(message)) return "截图格式或尺寸不支持，请重新选择图片";
-  if (/超时|超过|Timeout|Abort/.test(message)) return "等待超时，上游可能仍在处理，请勿连续提交";
+  if (/超时|超过|未能确认任务结果|Timeout|Abort/.test(message)) return "等待超时，上游可能仍在处理，请勿连续提交";
   return "云端识图暂不可用，请检查网络后再试";
 }
 
@@ -78,6 +78,6 @@ export async function analyze(image: HTMLCanvasElement, active: () => boolean) {
   });
   return {
     report: verifyNumbers(parseReport(raw, requestId), await ocr),
-    source: "Gemini 3.5 Flash Lite · 截图分析",
+    source: "截图分析",
   };
 }

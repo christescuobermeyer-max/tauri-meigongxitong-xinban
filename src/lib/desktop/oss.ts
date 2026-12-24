@@ -48,8 +48,7 @@ async function uploadImageToOssViaPresignedUrl(
       signal: controller.signal,
     });
     if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      throw new Error(`直传 OSS 失败：HTTP ${response.status}${detail ? ` - ${detail.slice(0, 200)}` : ""}`);
+      throw new Error(`直传 OSS 失败：HTTP ${response.status}`);
     }
     return { key: presign.key, url: presign.get_url };
   } catch (error: unknown) {

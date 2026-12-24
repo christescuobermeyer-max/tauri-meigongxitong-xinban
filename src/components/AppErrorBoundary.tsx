@@ -7,16 +7,14 @@ interface Props {
 
 interface State {
   hasError: boolean;
-  message: string;
 }
 
 export default class AppErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, message: "" };
+  state: State = { hasError: false };
 
-  static getDerivedStateFromError(error: Error) {
+  static getDerivedStateFromError() {
     return {
       hasError: true,
-      message: error.stack || error.message || "未知前端异常",
     };
   }
 
@@ -32,7 +30,6 @@ export default class AppErrorBoundary extends Component<Props, State> {
           <div className="app-error-card">
             <strong>界面发生异常</strong>
             <span>请刷新页面后重试；错误信息已记录到本地。</span>
-            <code className="app-error-card__detail">{this.state.message}</code>
           </div>
         </div>
       );

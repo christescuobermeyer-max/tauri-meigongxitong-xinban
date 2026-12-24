@@ -58,6 +58,7 @@ const transpiled = ts.transpileModule(lineHealthSource, {
 }).outputText;
 // 替换两个外部依赖，让 transpile 后的代码能在 node 里独立加载
 const stubbed = transpiled
+  .replace('"./service-messages"', JSON.stringify(new URL("../src/lib/service-messages.ts", import.meta.url).href))
   .replace(/from\s+["']\.\/tauri["']/g, 'from "data:text/javascript,export const getBackendGatewayUrl=()=>\\"\\""')
   .replace(/from\s+["']\.\/supabase["']/g, 'from "data:text/javascript,export const supabase={auth:{getSession:async()=>({data:{session:null}})}}"')
   .replace(/from\s+["']\.\.\/types["']/g, 'from "data:text/javascript,"');

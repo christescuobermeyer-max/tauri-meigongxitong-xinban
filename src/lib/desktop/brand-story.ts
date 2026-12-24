@@ -1,3 +1,4 @@
+import { checkGeneratedText, readServiceJson, serviceError } from "../service-messages";
 import { supabase } from "../supabase";
 import { ensureTauriInvoke } from "./invoke";
 import { callBackendGateway, getBackendGatewayUrl } from "./gateway";
@@ -16,7 +17,9 @@ export async function generateBrandStoryText(
   if (getBackendGatewayUrl()) {
     return await callBackendGateway<BrandCopy>("/api/brand-story-generate-text", req);
   }
-  return await ensureTauriInvoke()<BrandCopy>("brand_story_generate_text", { req });
+  const copy = await ensureTauriInvoke()<BrandCopy>("brand_story_generate_text", { req })
+    .catch((error) => { throw serviceError(error); });
+  return checkGeneratedText(copy);
 }
 
 /** 查询品牌故事 4 条线路的可用性（不暴露密钥本身） */
@@ -30,8 +33,7 @@ export async function fetchBrandStoryThreadAvailability(): Promise<BrandStoryThr
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!response.ok) throw new Error(`获取品牌故事线路可用性失败：${response.status}`);
-    return (await response.json()) as BrandStoryThreadAvailability;
+    return readServiceJson<BrandStoryThreadAvailability>(response);
   }
   return await ensureTauriInvoke()<BrandStoryThreadAvailability>(
     "brand_story_thread_availability"

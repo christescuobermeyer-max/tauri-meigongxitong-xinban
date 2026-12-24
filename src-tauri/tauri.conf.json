@@ -63,7 +63,7 @@
     ],
     "category": "DeveloperTool",
     "shortDescription": "外卖店招/头像 AI 一键生成",
-    "longDescription": "基于 GPT-Image-2 的桌面应用，针对美团 / 淘宝闪购两大外卖平台批量生成店铺头像与店招宣传图。"
+    "longDescription": "针对美团 / 淘宝闪购两大外卖平台批量生成店铺头像与店招宣传图。"
   },
   "plugins": {}
 }

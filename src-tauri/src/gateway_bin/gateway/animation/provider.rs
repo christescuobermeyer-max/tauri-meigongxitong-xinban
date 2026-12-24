@@ -50,14 +50,11 @@ pub(super) fn failure_message(body: &serde_json::Value) -> String {
     let reason = if lower.contains("connection") || lower.contains("timeout") || lower.contains("unavailable") {
         "线路7上游服务连接失败，属于供应商临时故障".to_string()
     } else if lower.contains("safety") || lower.contains("moderation") || lower.contains("content_policy") {
-        "图片或描述未通过模型内容审核".to_string()
+        "图片或描述未通过内容审核".to_string()
     } else if lower.contains("quota") || lower.contains("balance") || lower.contains("insufficient") {
         "线路7额度不足，请联系管理员".to_string()
-    } else if message.is_empty() {
-        "模型生成失败".to_string()
     } else {
-        let clean: String = message.chars().filter(|c| !c.is_control()).take(80).collect();
-        format!("模型生成失败（{clean}）")
+        "动图生成失败".to_string()
     };
     format!("{reason}；可稍后重新生成，再次生成将发起新请求")
 }

@@ -1,9 +1,10 @@
+import { checkGeneratedText, serviceError } from "../service-messages";
 import { supabase } from "../supabase";
 
 const BACKEND_GATEWAY_REQUEST_TIMEOUT_MS = 600_000;
 
 export function getBackendGatewayUrl(): string {
-  return (import.meta.env.VITE_BACKEND_GATEWAY_URL ?? "").trim().replace(/\/+$/, "");
+  return (import.meta.env?.VITE_BACKEND_GATEWAY_URL ?? "").trim().replace(/\/+$/, "");
 }
 
 export async function callBackendGateway<T>(
@@ -22,8 +23,10 @@ export async function callBackendGateway<T>(
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
 
+  let response: Response;
+  let text: string;
   try {
-    const response = await fetch(`${baseUrl}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -32,9 +35,7 @@ export async function callBackendGateway<T>(
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    const text = await response.text();
-    if (!response.ok) throw new Error(parseGatewayError(text) || `后端网关请求失败：${response.status}`);
-    return JSON.parse(text) as T;
+    text = await response.text();
   } catch (error: unknown) {
     if (error instanceof DOMException && error.name === "AbortError") {
       if (path === "/api/generate-image") {
@@ -42,18 +43,23 @@ export async function callBackendGateway<T>(
       }
       throw new Error(`后端网关请求超过 ${Math.round(timeoutMs / 1000)} 秒，请稍后重试`);
     }
-    throw error;
+    throw new Error(path === "/api/generate-image"
+      ? "连接中断，请先查看历史记录，避免重复提交"
+      : "连接失败，请检查网络后重试");
   } finally {
     window.clearTimeout(timeoutId);
   }
-}
 
-function parseGatewayError(text: string): string {
-  if (!text.trim()) return "";
+  if (!response.ok) throw serviceError(text, response.status);
+  let result: T;
   try {
-    const parsed = JSON.parse(text) as { error?: string };
-    return parsed.error ?? text;
+    result = JSON.parse(text) as T;
   } catch {
-    return text;
+    throw new Error("服务返回的数据格式异常，请稍后重试");
   }
+  if (result && typeof result === "object" && "error" in result && result.error)
+    throw serviceError(JSON.stringify(result.error));
+  if (["/api/menu-organize", "/api/product-names-organize", "/api/data-analysis-extract",
+    "/api/brand-story-generate-text"].includes(path)) return checkGeneratedText(result);
+  return result;
 }

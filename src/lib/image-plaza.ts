@@ -1,3 +1,4 @@
+import { readServiceJson } from "./service-messages";
 import { supabase, type AssetKindDb, type PlatformDb } from "./supabase";
 import { getBackendGatewayUrl } from "./tauri";
 import type { HistoricalGenerationLine } from "../types";
@@ -79,11 +80,7 @@ export async function fetchImagePlazaPage(page = 1): Promise<ImagePlazaPage> {
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
     });
-    if (!response.ok) {
-      const text = await response.text().catch(() => "");
-      throw new Error(`图片广场接口返回 ${response.status}：${text || "(空响应)"}`);
-    }
-    return normalizeImagePlazaResponse((await response.json()) as GatewayImagePlazaResponse);
+    return normalizeImagePlazaResponse(await readServiceJson<GatewayImagePlazaResponse>(response));
   } catch (error: unknown) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new Error("图片广场加载超时，请稍后重试");

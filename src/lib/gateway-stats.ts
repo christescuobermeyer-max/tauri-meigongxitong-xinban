@@ -1,3 +1,4 @@
+import { readServiceJson } from "./service-messages";
 import { getBackendGatewayUrl } from "./tauri";
 import { supabase } from "./supabase";
 import type { LineHealthEntry } from "./line-health";
@@ -93,11 +94,7 @@ export async function fetchGatewayStats(): Promise<GatewayStatsResponse> {
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
     });
-    if (!response.ok) {
-      const text = await response.text().catch(() => "");
-      throw new Error(`网关监控接口返回 ${response.status}：${text || "(空响应)"}`);
-    }
-    return (await response.json()) as GatewayStatsResponse;
+    return await readServiceJson<GatewayStatsResponse>(response);
   } finally {
     window.clearTimeout(timer);
   }

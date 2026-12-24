@@ -58,7 +58,8 @@ pub(crate) async fn menu_organize(
     Json(req): Json<menu_design::MenuOrganizeRequest>,
 ) -> Result<Json<menu_design::MenuOrganizeResponse>, GatewayError> {
     let _user_id = verify_access_token(&state, &headers).await?;
-    menu_design::organize(req).await.map(Json).map_err(GatewayError::bad_gateway)
+    menu_design::organize(req).await.map(Json)
+        .map_err(|error| GatewayError::bad_gateway(service_failure(&error, "菜单整理失败，请检查菜单内容后重试")))
 }
 
 pub(crate) async fn product_names_organize(
@@ -67,7 +68,8 @@ pub(crate) async fn product_names_organize(
     Json(req): Json<product_names::ProductNamesOrganizeRequest>,
 ) -> Result<Json<product_names::ProductNamesOrganizeResponse>, GatewayError> {
     let _user_id = verify_access_token(&state, &headers).await?;
-    product_names::organize(req).await.map(Json).map_err(GatewayError::bad_gateway)
+    product_names::organize(req).await.map(Json)
+        .map_err(|error| GatewayError::bad_gateway(service_failure(&error, "产品名称整理失败，请检查输入内容")))
 }
 
 pub(crate) async fn store_diagnosis_analyze(
@@ -91,7 +93,8 @@ pub(crate) async fn data_analysis_extract(
     Json(req): Json<data_analysis::DataAnalysisExtractRequest>,
 ) -> Result<Json<data_analysis::DataAnalysisExtractResponse>, GatewayError> {
     let _user_id = verify_access_token(&state, &headers).await?;
-    data_analysis::extract(req).await.map(Json).map_err(GatewayError::bad_gateway)
+    data_analysis::extract(req).await.map(Json)
+        .map_err(|error| GatewayError::bad_gateway(service_failure(&error, "数据识别失败，请检查截图后重试")))
 }
 
 pub(crate) async fn brand_story_generate_text(
@@ -103,7 +106,7 @@ pub(crate) async fn brand_story_generate_text(
     brand_story::brand_story_generate_text(req)
         .await
         .map(Json)
-        .map_err(GatewayError::bad_gateway)
+        .map_err(|error| GatewayError::bad_gateway(service_failure(&error, "品牌文案生成失败，请稍后再试")))
 }
 
 pub(crate) async fn brand_story_thread_availability() -> Json<brand_story::BrandStoryThreadAvailability> {

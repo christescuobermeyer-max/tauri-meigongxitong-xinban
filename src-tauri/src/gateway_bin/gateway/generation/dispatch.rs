@@ -40,8 +40,7 @@ async fn generate_image_work(
     let original_size = req.size.clone();
 
     let mut tried_lines: HashSet<String> = HashSet::new();
-    let mut last_error: Option<String> = None;
-    let mut last_line: Option<String> = None;
+    let mut failure = "生图失败，请稍后再试";
     let request_started = Instant::now();
 
     for attempt in 0..GENERATE_IMAGE_MAX_ATTEMPTS {
@@ -68,7 +67,6 @@ async fn generate_image_work(
         let line = permit.line;
         let line_str = line.as_str().to_string();
         tried_lines.insert(line_str.clone());
-        last_line = Some(line_str.clone());
 
         let line_size = if req.archive.as_ref().is_some_and(|archive| archive.asset_kind == "storefront") {
             if line == ImageApiLine::Line3 { "3:2" } else { "16:9" }
@@ -170,7 +168,7 @@ async fn generate_image_work(
                                         error
                                     );
                                     history_recorded = Some(false);
-                                    history_error = Some(error);
+                                    history_error = Some("历史记录写入失败".into());
                                 }
                             }
                         }
@@ -183,7 +181,7 @@ async fn generate_image_work(
                             line.as_str(),
                             error
                         );
-                        (None, None, Some(error))
+                        (None, None, Some("生成图归档失败".into()))
                     }
                     None => (None, None, None),
                 };
@@ -233,7 +231,7 @@ async fn generate_image_work(
                         line.as_str()
                     );
                 }
-                last_error = Some(err);
+                failure = service_failure(&err, "生图失败，请稍后再试");
                 // permit 在这里 drop，释放 slot；下一次循环会重新 acquire 排除已试过的线路。
                 // 同一服务商的线路整组排除（见 PROVIDER_LINE_GROUPS），下一次只会换到其他服务商。
                 // 可能已扣费的失败也继续换线（用户要求员工端必须拿到图），只受次数和时间预算限制。
@@ -242,12 +240,5 @@ async fn generate_image_work(
         }
     }
 
-    let line_tag = last_line.unwrap_or_else(|| "(unknown)".to_string());
-    let detail = last_error.unwrap_or_else(|| "no upstream error captured".to_string());
-    Err(GatewayError::bad_gateway(format!(
-        "生图失败：已尝试 {} 条线路均未成功，最后线路 {}：{}",
-        tried_lines.len(),
-        line_tag,
-        detail
-    )))
+    Err(GatewayError::bad_gateway(failure))
 }

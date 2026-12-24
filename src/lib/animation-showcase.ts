@@ -1,3 +1,4 @@
+import { readServiceJson } from "./service-messages";
 import { supabase } from "./supabase";
 import { getBackendGatewayUrl, pickSavePath, saveBase64Image } from "./tauri";
 import { downloadOssImageAsBase64 } from "./oss-image-download";
@@ -62,8 +63,7 @@ export async function fetchAnimationShowcase(page = 1): Promise<AnimationShowcas
   const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
-    if (!response.ok) throw new Error(`动图展示接口返回 ${response.status}：${(await response.text().catch(() => "")) || "(空响应)"}`);
-    return normalizeAnimationShowcase(await response.json() as GatewayPage);
+    return normalizeAnimationShowcase(await readServiceJson<GatewayPage>(response));
   } catch (error: unknown) {
     if (error instanceof DOMException && error.name === "AbortError") throw new Error("动图展示加载超时，请稍后重试");
     throw error;

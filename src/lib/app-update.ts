@@ -1,3 +1,4 @@
+import { hasModelName } from "./service-messages";
 import { supabase } from "./supabase";
 
 export interface AppUpdateConfigRow {
@@ -93,7 +94,7 @@ function parseReleaseNotes(notes: string | null): string[] {
   return (notes ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter(Boolean);
+    .filter((line) => line && !hasModelName(line));
 }
 
 export async function fetchMandatoryUpdate(

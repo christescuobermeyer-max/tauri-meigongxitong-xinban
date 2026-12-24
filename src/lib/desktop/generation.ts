@@ -1,3 +1,4 @@
+import { serviceError } from "../service-messages";
 import { downloadOssImageAsBase64, imageBase64ToDataUrl } from "../oss-image-download";
 import { ensureTauriInvoke } from "./invoke";
 import { callBackendGateway, getBackendGatewayUrl } from "./gateway";
@@ -73,13 +74,14 @@ export async function generateImageWithLine(
       generationLine: normalizeGeneratedLine(response.generation_line ?? req.api_line),
       archiveUrl: response.archive_url ?? undefined,
       archiveKey: response.archive_key ?? undefined,
-      archiveError: response.archive_error ?? undefined,
+      archiveError: response.archive_error ? "生成图归档失败" : undefined,
       historyRecorded: response.history_recorded ?? undefined,
-      historyError: response.history_error ?? undefined,
+      historyError: response.history_error ? "历史记录写入失败" : undefined,
     };
   }
   const localReq = req.api_line === "auto" ? { ...req, api_line: normalizeGeneratedLine(req.api_line) } : req;
-  const image = await ensureTauriInvoke()<string>("generate_image", { req: localReq });
+  const image = await ensureTauriInvoke()<string>("generate_image", { req: localReq })
+    .catch((error) => { throw serviceError(error); });
   return {
     image,
     imageDataUrl: imageBase64ToDataUrl(image),
@@ -111,9 +113,9 @@ export async function generateArchivedImageWithLine(
     generationLine: normalizeGeneratedLine(response.generation_line ?? req.api_line),
     archiveUrl: response.archive_url ?? undefined,
     archiveKey: response.archive_key ?? undefined,
-    archiveError: response.archive_error ?? undefined,
+    archiveError: response.archive_error ? "生成图归档失败" : undefined,
     historyRecorded: response.history_recorded ?? undefined,
-    historyError: response.history_error ?? undefined,
+    historyError: response.history_error ? "历史记录写入失败" : undefined,
   };
 }
 
@@ -130,10 +132,9 @@ async function resolveGatewayGeneratedImage(
 
   const imageUrl = response.image_url?.trim() || response.archive_url?.trim();
   if (!imageUrl) {
-    const archiveDetail = response.archive_error?.trim();
     throw new Error(
-      archiveDetail
-        ? `生成图归档失败，且网关未返回可用图片：${archiveDetail}`
+      response.archive_error
+        ? "生成图归档失败，且网关未返回可用图片"
         : "网关未返回生成图片或 OSS 下载地址"
     );
   }

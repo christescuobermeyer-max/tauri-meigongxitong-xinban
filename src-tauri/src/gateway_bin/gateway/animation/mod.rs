@@ -64,7 +64,7 @@ fn enabled() -> bool {
 fn validate_source(bytes: &[u8], spec: &AnimationSpec) -> Result<(), String> {
     spec.validate()?;
     if spec.style != "steam" || spec.width % 16 != 0 || spec.height % 16 != 0 {
-        return Err("模型动图仅支持热气腾腾，尺寸须为16的倍数".into());
+        return Err("动图仅支持热气腾腾，尺寸须为16的倍数".into());
     }
     if bytes.len() > 20_000_000 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         return Err("请上传20MB以内PNG参考图".into());
@@ -80,6 +80,18 @@ fn validate_source(bytes: &[u8], spec: &AnimationSpec) -> Result<(), String> {
         .map_err(|_| "参考图解码失败")?;
     Ok(())
 }
+fn animation_failure(status: &str, detail: &str) -> &'static str {
+    if status != "failed" {
+        "动图任务状态待确认，请勿重复提交"
+    } else if detail.contains("内容审核") {
+        "图片或描述未通过内容审核，请调整后重试"
+    } else if detail.contains("额度不足") {
+        "动图服务额度不足，请联系管理员"
+    } else {
+        service_failure(detail, "动图生成失败，重新生成将发起新请求")
+    }
+}
+
 fn view(job: Job) -> Result<JobView, String> {
     let result=job.result.as_ref().map(|result|Ok::<_,String>(json!({
         "url":oss::animation_download_url(&result.result_key)?,"posterUrl":oss::animation_download_url(&result.poster_key)?,
@@ -87,9 +99,10 @@ fn view(job: Job) -> Result<JobView, String> {
     }))).transpose()?;
     Ok(JobView {
         id: job.id,
+        // 旧任务可能保存过上游错误原文，查询时也只返回安全提示。
+        error: job.error.as_deref().map(|detail| animation_failure(&job.status, detail).into()),
         status: job.status,
         spec: job.spec,
-        error: job.error,
         created_at: job.created_at,
         result,
     })
@@ -100,7 +113,7 @@ pub(crate) async fn animation_capabilities(
 ) -> Result<Json<serde_json::Value>, GatewayError> {
     verify_access_token(&state, &headers).await?;
     Ok(Json(
-        json!({"enabled":enabled()&&provider::key().is_ok()&&state.supabase_service_role_key.is_some(),"model":"gpt-image-2.6","style":"steam"}),
+        json!({"enabled":enabled()&&provider::key().is_ok()&&state.supabase_service_role_key.is_some(),"style":"steam"}),
     ))
 }
 pub(crate) async fn submit_animation(
@@ -110,7 +123,7 @@ pub(crate) async fn submit_animation(
 ) -> Result<impl IntoResponse, GatewayError> {
     let user = verify_access_token(&state, &headers).await?;
     if !enabled() {
-        return Err(GatewayError::bad_request("模型动图尚未开放，请联系管理员"));
+        return Err(GatewayError::bad_request("动图尚未开放，请联系管理员"));
     }
     provider::key().map_err(GatewayError::bad_gateway)?;
     let id = uuid::Uuid::parse_str(&req.id)

@@ -1,3 +1,4 @@
+import { readServiceJson } from "./service-messages";
 import { getBackendGatewayUrl } from "./tauri";
 import { supabase } from "./supabase";
 import type { GenerationLine } from "../types";
@@ -59,11 +60,7 @@ export async function fetchLineHealth(): Promise<Record<GenerationLine, LineHeal
       headers: { Authorization: `Bearer ${token}` },
       signal: controller.signal,
     });
-    if (!response.ok) {
-      throw new Error(`line-health 返回状态 ${response.status}`);
-    }
-    const parsed = (await response.json()) as LineHealthResponse;
-    return mergeWithDefaults(parsed);
+    return mergeWithDefaults(await readServiceJson<LineHealthResponse>(response));
   } finally {
     window.clearTimeout(timeoutId);
   }

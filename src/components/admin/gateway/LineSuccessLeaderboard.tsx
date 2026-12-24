@@ -4,6 +4,12 @@ import { formatLatency } from "../../../lib/line-health";
 
 const RANK_BADGE = ["🥇", "🥈", "🥉"];
 
+const failureLabels = new Set(["连接失败", "内容审核拒绝", "超时", "限流", "鉴权/额度", "结果下载失败", "上游服务错误", "连接中断"]);
+function failureLabel(kind: string) {
+  if (kind === "模型没出图") return "未返回图片";
+  return failureLabels.has(kind) ? kind : "其他";
+}
+
 function formatRate(rate: number | null): string {
   return rate == null ? "—" : `${(rate * 100).toFixed(1)}%`;
 }
@@ -66,7 +72,7 @@ export default function LineSuccessLeaderboard({ stats }: { stats: GatewayStatsR
                     <td>
                       {row.failure_kinds.length === 0
                         ? "—"
-                        : row.failure_kinds.slice(0, 3).map((k) => `${k.kind} ${k.count}`).join("，")}
+                        : row.failure_kinds.slice(0, 3).map((k) => `${failureLabel(k.kind)} ${k.count}`).join("，")}
                     </td>
                   </tr>
                 );

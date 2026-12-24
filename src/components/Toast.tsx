@@ -1,3 +1,4 @@
+import { hasModelName } from "../lib/service-messages";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 type ToastType = "info" | "success" | "error";
@@ -14,6 +15,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const show = useCallback((message: string, type: ToastType = "info") => {
     const id = Date.now() + Math.random();
+    if (type === "error" && hasModelName(message)) message = "操作未完成，请稍后重试";
     setItems((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       setItems((prev) => prev.filter((i) => i.id !== id));

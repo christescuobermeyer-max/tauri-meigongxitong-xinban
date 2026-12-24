@@ -50,7 +50,7 @@ export default function useStoreDiagnosisWorkspace() {
   }
   async function start(file?: File, crop?: Rect) {
     if (lock.current) return;
-    if (!file && !crop && !window.confirm("重新分析会再次调用模型，可能计费。成功后将替换当前草稿，继续吗？"))
+    if (!file && !crop && !window.confirm("重新分析可能再次计费。成功后将替换当前草稿，继续吗？"))
       return;
     const seq = ++id.current;
     const active = () => seq === id.current;

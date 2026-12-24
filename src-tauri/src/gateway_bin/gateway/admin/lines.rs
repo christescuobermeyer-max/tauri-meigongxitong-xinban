@@ -105,7 +105,7 @@ pub(crate) async fn admin_balance_fetch(
     api_key_billing::fetch_api_key_billing_balance_for_line(&state.client, &line)
         .await
         .map(Json)
-        .map_err(GatewayError::bad_gateway)
+        .map_err(|error| GatewayError::bad_gateway(service_failure(&error, "余额查询失败，请稍后重试")))
 }
 
 pub(crate) fn validate_line_name(raw: &str) -> Result<String, GatewayError> {
