@@ -11,17 +11,25 @@ import type { UploadedImage } from "../src/types";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const image = (productOssUrl: string) => ({ productOssUrl, productBase64: "", base64: "" }) as unknown as UploadedImage;
 
-// 风格图排第 1 张，原本的产品图排第 2 张；没传风格图时走原流程。
+// 风格图排第 1 张，其后依次传入所有产品图；没传风格图时走原流程。
 for (const kind of ["avatar", "storefront", "poster"] as const) {
   deepEqual(
     resolveThreePieceStyleReferenceImages(kind, [image("https://oss/style.jpg")], [image("https://oss/dish.jpg"), image("https://oss/dish2.jpg")], "image"),
-    ["https://oss/style.jpg", "https://oss/dish.jpg"]
+    ["https://oss/style.jpg", "https://oss/dish.jpg", "https://oss/dish2.jpg"]
   );
   equal(resolveThreePieceStyleReferenceImages(kind, [], [image("https://oss/dish.jpg")], "image"), null);
 }
 
 const options = { shopName: "阿牛黄焖鸡", platform: "meituan", avatarMode: "image", avatarCategory: "黄焖鸡", appearance: {} } as const;
 for (const kind of ["avatar", "storefront", "poster"] as const) {
+  for (const hasStyleReference of [true, false]) {
+    const multi = { ...options, kind, productCount: 5, hasStyleReference };
+    const text = buildThreePieceStylePrompt(multi);
+    ok(text.includes("全部5款产品"));
+    equal(text.includes("第1张参考图只提供设计风格"), hasStyleReference);
+    ok(!text.includes("都只指第2张产品图"));
+    equal(buildThreePieceStylePromptConfig(multi), undefined);
+  }
   const prompt = buildThreePieceStylePrompt({ ...options, kind });
   ok(prompt.startsWith(THREE_PIECE_STYLE_REFERENCE_CLAUSE + "输入的店铺名：阿牛黄焖鸡。"), kind);
   const config = buildThreePieceStylePromptConfig({ ...options, kind });

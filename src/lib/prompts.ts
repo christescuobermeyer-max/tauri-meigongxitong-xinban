@@ -96,12 +96,21 @@ export function buildProductPrompt(
   return `${shopInstruction}${productNameIntro}将上传的产品图中的主题背景重新设计更加具有视觉冲击力和吸引力的背景图，${productNameInstruction}保持上传产品图中的主体食物不变，只强化背景氛围、光影层次和整体视觉吸引力，生成一张适合外卖平台展示的${layout}。${appearanceClause}`;
 }
 
+export function buildAllProductsClause(count: number): string {
+  return `本张成图必须同时展示全部${count}款产品，每款都要清晰可辨，逐一对照参考图检查，不能遗漏、合并、重复或另换产品。保留各款的真实外形、颜色、食材和质感。根据画幅调整大小、位置和主次，统一透视、光影和背景，将所有产品自然摆放在同一场景中，避免遮挡和裁切，不要做成拼贴或分格排版。`;
+}
+
 export function buildProductBatchPrompt(
   shopName: string,
   productName: string,
   platform: Platform,
   appearance: AppearanceOptions = {},
-  options: { includeShopName?: boolean; includeProductName?: boolean; matchReferenceBowl?: boolean } = {}
+  options: {
+    includeShopName?: boolean;
+    includeProductName?: boolean;
+    matchReferenceBowl?: boolean;
+    productSet?: { sizes: number[]; focusIndex: number };
+  } = {}
 ): string {
   const name = shopName.trim();
   const product = productName.trim();
@@ -112,13 +121,27 @@ export function buildProductBatchPrompt(
   const productNameIntro = includeProductName ? `产品名称：${product}。` : "生成时产品名称为空。";
   const shopIntro = includeShopName ? `输入的店铺名：${name}。` : "";
   const copyReplacement = !includeShopName
-    ? "不要写入店铺名称，清除两张参考图中的店名、店铺标识和原产品文案。" +
+    ? "不要写入店铺名称，清除参考图中的店名、店铺标识和原产品文案。" +
       (includeProductName
         ? `仅在原文案排版区域写入产品名称“${product}”。`
         : "不要写入产品名称文字，原文案区域用周围背景自然补齐。")
     : includeProductName
       ? `请把第1张图中的店铺名、产品名或其他原有产品文案替换为店铺名“${name}”和产品名称“${product}”，并自然融入原参考图的文案排版区域。`
       : `请把第1张图中的店铺名、产品名或其他原有产品文案替换为店铺名“${name}”；生成时产品名称为空，不要写入产品名称文字，也不要保留参考设计风格图里的原产品名。`;
+  if (options.productSet) {
+    const { sizes, focusIndex } = options.productSet;
+    const count = sizes.reduce((total, size) => total + size, 0);
+    const position = sizes[0] === 1 ? "" : sizes[0] === 2
+      ? ["左侧", "右侧"][focusIndex]
+      : ["左上角", "右上角", "左下角", "右下角"][focusIndex];
+    const sources = sizes.some((size) => size > 1)
+      ? `从第2张起依次包含${sizes.join("、")}款产品，每个非空格对应一款，忽略空白格和分隔，不照搬网格。`
+      : "第2张起每张参考图对应一款产品。";
+    const bowl = options.matchReferenceBowl
+      ? "若风格图中有碗，主打产品沿用该碗的形状、颜色、材质和边缘轮廓，其他产品独立摆放。"
+      : "";
+    return `${shopIntro}${productNameIntro}第1张参考图只提供设计风格，保留背景氛围、配色、光影、字体和文案排版位置，去掉原有食物、标识和文字。${sources}重点突出第2张参考图${position}的产品，放在主视觉位置，其他产品围绕它摆放。${buildAllProductsClause(count)}${copyReplacement}不要给其他产品添加名称。${bowl}生成一张适合外卖平台展示的${layout}。不要出现促销价格、满减信息、二维码、地址、电话或联系方式。${appearanceClause}`;
+  }
   const bowlConsistencyClause = options.matchReferenceBowl
     ? "若第1张参考设计风格图中有碗，最终图必须沿用第1张参考设计风格图中的碗，保持碗的形状、颜色、材质和边缘轮廓一致，不得改成其他碗或改变碗的颜色；只替换碗中的食物为第2张产品图中的真实食物，不要保留第1张图的原食物。若第1张图没有碗，不要额外添加碗。"
     : "";

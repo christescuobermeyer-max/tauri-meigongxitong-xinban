@@ -76,14 +76,34 @@ export function getProductBatchCompletedCount(entries: ProductBatchEntry[]) {
   return entries.filter((entry) => entry.item.status === "succeeded").length;
 }
 
+// 一次请求最多 7 张参考图，预留第 1 张给设计风格图。20 款产品每组最多 4 款。
+export function groupProductImages(images: UploadedImage[]) {
+  const size = Math.max(1, Math.ceil(images.length / 6));
+  const groups: UploadedImage[][] = [];
+  for (let start = 0; start < images.length; start += size) {
+    groups.push(images.slice(start, start + size));
+  }
+  return groups;
+}
+
+export interface ProductBatchReferences {
+  style: string;
+  groups: { ids: string[]; url: string }[];
+}
+
 export function resolveProductBatchReferenceImages(
-  styleImages: UploadedImage[],
-  sourceImage: UploadedImage
+  { style, groups }: ProductBatchReferences,
+  sourceId: string
 ) {
-  const styleImage = styleImages[0];
-  const styleReference = styleImage?.productOssUrl ?? styleImage?.productBase64;
-  const sourceReference = sourceImage.productOssUrl ?? sourceImage.productBase64;
-  return [styleReference, sourceReference].filter((value): value is string => Boolean(value));
+  const main = groups.find((group) => group.ids.includes(sourceId));
+  if (!main) throw new Error("未找到当前产品的参考图");
+  const ordered = [main, ...groups.filter((group) => group !== main)];
+  return {
+    referenceImages: [style, ...ordered.map((group) => group.url)],
+    productSet: ordered.length > 1
+      ? { sizes: ordered.map((group) => group.ids.length), focusIndex: main.ids.indexOf(sourceId) }
+      : undefined,
+  };
 }
 
 function resolveProductBatchName(image: UploadedImage, index: number) {

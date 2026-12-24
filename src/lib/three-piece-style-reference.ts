@@ -1,13 +1,13 @@
 import { buildActiveAvatarPrompt } from "./avatar-generation";
 import { resolveReferenceImages } from "./generation-flow";
 import { buildGenerationPromptConfig } from "./prompt-config";
-import { buildPosterPrompt, buildStorefrontPrompt } from "./prompts";
+import { buildAllProductsClause, buildPosterPrompt, buildStorefrontPrompt } from "./prompts";
 import type { AppearanceOptions, AvatarReferenceMode, Platform, RemotePromptConfig, UploadedImage } from "../types";
 import type { ThreePieceAssetKind } from "./three-piece-selection";
 
 /**
  * 三件套「参考设计风格图」（用户 2026-12-09 要求，做法同批量产品图）：
- * 第 1 张参考图传风格图，第 2 张传产品图；提示词开头加这段说明。
+ * 单产品沿用云端模板。多产品按实际参考图数量构造完整提示词。
  * 网关 src-tauri/src/prompt_templates/context.rs 的 styleReferenceClause 必须与这里逐字一致。
  */
 export const THREE_PIECE_STYLE_REFERENCE_CLAUSE =
@@ -15,6 +15,8 @@ export const THREE_PIECE_STYLE_REFERENCE_CLAUSE =
 
 interface StyleRequestOptions {
   kind: ThreePieceAssetKind;
+  productCount?: number;
+  hasStyleReference?: boolean;
   shopName: string;
   platform: Platform;
   avatarMode: AvatarReferenceMode;
@@ -43,10 +45,17 @@ export function buildThreePieceStylePrompt(options: StyleRequestOptions): string
       : kind === "storefront"
         ? buildStorefrontPrompt(shopName, avatarCategory, appearance)
         : buildPosterPrompt(shopName, avatarCategory, appearance);
+  if (options.productCount && options.productCount > 1) {
+    const sources = options.hasStyleReference
+      ? "第1张参考图只提供设计风格，沿用其配色、字体、装饰、光影和版式，不复制其中的食物、店名、文案、标志或水印。第2张起均为产品图。"
+      : "所有参考图均为产品图。";
+    return sources + buildAllProductsClause(options.productCount) + base;
+  }
   return THREE_PIECE_STYLE_REFERENCE_CLAUSE + base;
 }
 
 export function buildThreePieceStylePromptConfig(options: StyleRequestOptions): RemotePromptConfig | undefined {
+  if (options.productCount && options.productCount > 1) return undefined;
   const config = buildGenerationPromptConfig(options);
   if (!config) return undefined;
   return { ...config, variables: { ...config.variables, styleReference: true } };

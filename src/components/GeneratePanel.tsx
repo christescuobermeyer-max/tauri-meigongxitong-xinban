@@ -149,7 +149,7 @@ export default function GeneratePanel(props: Props) {
             <label className="field__label">产品图（参考素材）</label>
             <ImageUpload images={images} onChange={setImages} maxCount={5} />
             <span className="field__hint">
-              必传。头像、店招和海报都会参考上传的产品图，不再沿用已生成头像
+              必传，最多 5 张。头像、店招和海报都会要求展示全部上传的产品。
             </span>
           </div>
 

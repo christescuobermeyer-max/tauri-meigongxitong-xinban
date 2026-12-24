@@ -1,13 +1,12 @@
 export function selectAvatarReferenceImages(images: string[]): string[] {
-  return images.length > 0 ? [images[0]] : [];
+  return images;
 }
 
 export function selectProductUploadReferenceImages(
   images: Array<{ productOssUrl?: string; productBase64?: string; base64?: string }>
 ): string[] {
-  if (images.length === 0) return [];
-  const first = images[0].productOssUrl || images[0].productBase64 || images[0].base64;
-  return first ? [first] : [];
+  return images.map((image) => image.productOssUrl || image.productBase64 || image.base64)
+    .filter((value): value is string => Boolean(value));
 }
 
 export function selectStorefrontReferenceImages(item: {

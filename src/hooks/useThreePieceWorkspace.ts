@@ -109,7 +109,7 @@ export default function useThreePieceWorkspace(options: Options) {
     return { syncedImages, syncedStyleImages };
   }
 
-  /** 传了参考设计风格图时，第 1 张参考图换成风格图，提示词加风格说明。 */
+  /** 多产品使用完整提示词，选填的风格图始终排在产品图之前。 */
   function buildStyleOptions(
     kind: ThreePieceAssetKind,
     sourceImages: UploadedImage[],
@@ -128,9 +128,11 @@ export default function useThreePieceWorkspace(options: Options) {
       sourceImages,
       snapshot.avatarMode
     );
-    if (!referenceImages) return {};
+    if (!referenceImages && sourceImages.length <= 1) return {};
     const requestOptions = {
       kind,
+      productCount: sourceImages.length,
+      hasStyleReference: Boolean(referenceImages),
       shopName: snapshot.shopName,
       platform: THREE_PIECE_PLATFORM,
       avatarMode: snapshot.avatarMode,
@@ -141,7 +143,7 @@ export default function useThreePieceWorkspace(options: Options) {
       },
     };
     return {
-      referenceImages,
+      referenceImages: referenceImages ?? undefined,
       promptOverride: buildThreePieceStylePrompt(requestOptions),
       promptConfig: buildThreePieceStylePromptConfig(requestOptions),
     };
@@ -257,19 +259,13 @@ export default function useThreePieceWorkspace(options: Options) {
       brandStyle,
     };
 
-    let syncedImages = images;
-    let syncedStyleImages = styleImages;
-    // 风格图三张都要用，所以传了风格图时店招、海报重试也要先确认已上传
-    if (kind === "avatar" || styleImages.length > 0) {
-      try {
-        ({ syncedImages, syncedStyleImages } = await syncImagesToOss());
-      } catch (error: unknown) {
-        onToast(
-          `上传参考图到 OSS 失败：${error instanceof Error ? error.message : String(error)}`,
-          "error"
-        );
-        return null;
-      }
+    let syncedImages: UploadedImage[];
+    let syncedStyleImages: UploadedImage[];
+    try {
+      ({ syncedImages, syncedStyleImages } = await syncImagesToOss());
+    } catch (error: unknown) {
+      onToast(`上传参考图到 OSS 失败：${error instanceof Error ? error.message : String(error)}`, "error");
+      return null;
     }
 
     const result = await runOneGeneration({

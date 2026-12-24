@@ -8,7 +8,7 @@ import {
 
 deepEqual(selectAvatarReferenceImages([]), []);
 deepEqual(selectAvatarReferenceImages(["a"]), ["a"]);
-deepEqual(selectAvatarReferenceImages(["a", "b", "c"]), ["a"]);
+deepEqual(selectAvatarReferenceImages(["a", "b", "c"]), ["a", "b", "c"]);
 
 deepEqual(selectProductUploadReferenceImages([]), []);
 deepEqual(
@@ -16,7 +16,7 @@ deepEqual(
     { productBase64: "p1" },
     { productBase64: "p2" },
   ]),
-  ["p1"]
+  ["p1", "p2"]
 );
 deepEqual(selectProductUploadReferenceImages([{ base64: "legacy" }]), ["legacy"]);
 deepEqual(

@@ -73,8 +73,7 @@ export function resolveReferenceImages(
   if (kind === "avatar") return resolveAvatarReferenceImages(avatarMode, sourceImages);
   if (kind === "storefront") return selectProductUploadReferenceImages(sourceImages);
   if (kind === "poster") return selectProductUploadReferenceImages(sourceImages);
-  if (kind === "detail_page") return selectProductUploadReferenceImages(sourceImages);
-  return selectProductUploadReferenceImages(sourceImages);
+  return selectProductUploadReferenceImages(sourceImages.slice(0, 1));
 }
 
 export function getAssetLabel(kind: AssetKind): string {

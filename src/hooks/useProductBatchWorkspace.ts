@@ -8,12 +8,16 @@ import type {
   ThemeColor,
   UploadedImage,
 } from "../types";
+import { ensureUploadedImagesOnOss } from "../lib/oss-assets";
+import { buildProductReferenceSheet } from "../lib/product-reference-sheet";
 import { getPlatform } from "../lib/platforms";
 import { downloadProductBatchItem, downloadProductBatchItems } from "../lib/product-batch-download";
 import {
   applyProductBatchEntryUpdate,
   buildProductBatchEntries,
   getProductBatchCompletedCount,
+  groupProductImages,
+  type ProductBatchReferences,
   hasBusyProductBatchEntries,
   PRODUCT_BATCH_MAX_IMAGES,
   syncProductBatchEntries,
@@ -79,9 +83,25 @@ export default function useProductBatchWorkspace({
   }
 
   async function syncBatchImages() {
-    const syncedImages = await syncImagesWithOss(images, setImages);
-    const syncedStyleImages = await syncImagesWithOss(styleImages, setStyleImages);
-    return { syncedImages, syncedStyleImages };
+    const groups = groupProductImages(images);
+    const sheets: UploadedImage[] = [];
+    for (const group of groups) sheets.push(await buildProductReferenceSheet(group));
+    const uploaded = await ensureUploadedImagesOnOss(sheets);
+    const [style] = await syncImagesWithOss(styleImages, setStyleImages);
+    if (!style?.productOssUrl || uploaded.some((image) => !image.productOssUrl)) {
+      throw new Error("参考图未上传完整，请重试");
+    }
+    // 组合参考图只用于请求，列表、重试和历史仍按原始产品一一对应。
+    const syncedImages = groups.length === images.length ? uploaded : images;
+    if (syncedImages !== images) setImages(syncedImages);
+    const references: ProductBatchReferences = {
+      style: style.productOssUrl,
+      groups: groups.map((group, index) => ({
+        ids: group.map((image) => image.id),
+        url: uploaded[index].productOssUrl!,
+      })),
+    };
+    return { syncedImages, references };
   }
 
   function createProductSetter(sourceImageId: string): Dispatch<SetStateAction<GenerationItem>> {
@@ -109,12 +129,12 @@ export default function useProductBatchWorkspace({
     };
 
     setUploadingOss(true);
-    onToast(`正在上传 ${images.length + styleImages.length} 张素材到 OSS，请稍候…`, "info");
+    onToast(`正在准备并上传全店图参考素材，请稍候…`, "info");
 
     let syncedImages: UploadedImage[];
-    let syncedStyleImages: UploadedImage[];
+    let references: ProductBatchReferences;
     try {
-      ({ syncedImages, syncedStyleImages } = await syncBatchImages());
+      ({ syncedImages, references } = await syncBatchImages());
     } catch (error: unknown) {
       onToast(
         `上传参考图到 OSS 失败：${error instanceof Error ? error.message : String(error)}`,
@@ -129,7 +149,7 @@ export default function useProductBatchWorkspace({
     onToast("素材上传完成，开始批量生成全店图，请耐心等待…", "info");
 
     for (const image of syncedImages) {
-      await runBatchItem(image, syncedStyleImages, snapshot);
+      await runBatchItem(image, references, snapshot);
     }
   }
 
@@ -155,9 +175,9 @@ export default function useProductBatchWorkspace({
 
     setUploadingOss(true);
     let syncedImages: UploadedImage[];
-    let syncedStyleImages: UploadedImage[];
+    let references: ProductBatchReferences;
     try {
-      ({ syncedImages, syncedStyleImages } = await syncBatchImages());
+      ({ syncedImages, references } = await syncBatchImages());
     } catch (error: unknown) {
       onToast(
         `上传参考图到 OSS 失败：${error instanceof Error ? error.message : String(error)}`,
@@ -174,7 +194,7 @@ export default function useProductBatchWorkspace({
       return null;
     }
 
-    return await runBatchItem(syncedImage, syncedStyleImages, snapshot);
+    return await runBatchItem(syncedImage, references, snapshot);
   }
 
   async function download(sourceImageId: string) {
