@@ -18,7 +18,9 @@ const items = topics.map(([key]) => ({
 }));
 const data = { schemaVersion: 1, requestId: "demo", items, storeName: "小店" };
 assert.throws(() => parseReport(data, "other"));
-assert.throws(() => parseReport({ ...data, items: items.slice(0, 2) }, "demo"));
+assert.throws(() => parseReport({ ...data, items: [] }, "demo"));
+assert.throws(() => parseReport({ ...data, items: items.map((it) => ({ ...it, status: "missing" })) }, "demo"));
+assert.equal(parseReport({ ...data, items: items.slice(0, 2) }, "demo").items.length, 8);
 const report = parseReport({ ...data, items: [...items].reverse() }, "demo");
 assert.deepEqual(
   report.items.map((i) => i.key),
@@ -35,7 +37,9 @@ const partial = parseReport(
   },
   "demo",
 );
-for (const i of [0, 6, 7]) assert.equal(partial.items[i].status, "missing");
+for (const i of [0, 7]) assert.equal(partial.items[i].status, "missing");
+assert.equal(partial.items[6].status, "unclear");
+assert.deepEqual(partial.items[6].evidence, []);
 const points = layoutPoints(report.items, { x: 40, y: 100, w: 280, h: 650 });
 assert.equal(points.length, 8);
 for (const [i, pt] of points.entries()) {
@@ -150,3 +154,43 @@ const tea = parseReport(
 );
 assert.match(tea.items[6].advice, /茉莉奶茶/);
 assert.doesNotMatch(tea.items[6].advice, /猪肝|鸡蛋|赠蛋/);
+
+// 定位只影响标号，不决定是否出报告。即使全部坐标缺失也保留八项真实分析。
+for (const count of [0, 1, 2, 3, 8]) {
+  const subset = items.map((it, i) => ({
+    ...it,
+    status: i < count ? "observed" : "unclear",
+    evidence: i < count ? it.evidence : [],
+    current: topics[i][1] + "的重点不突出，新客要反复翻找。",
+    advice: "把招牌产品放在前排，写清搭配和分量。",
+  }));
+  const result = parseReport({ ...data, items: subset }, "demo");
+  assert.deepEqual(
+    result.items.map((it) => it.current),
+    subset.map((it) => it.current),
+  );
+  assert.deepEqual(
+    result.items.map((it) => it.advice),
+    subset.map((it) => it.advice),
+  );
+  assert.equal(layoutPoints(result.items, r).filter(Boolean).length, count);
+  if (!count) {
+    const moved = editReport(result, 6, { point: { x: 0.5, y: 0.5 } });
+    assert.ok(layoutPoints(moved.items, r)[6]);
+  }
+}
+const noBox = diagnoseCombo({ ...concrete, evidence: [{ ...single, box: [100, 200, 15, 30] }] });
+assert.equal(noBox.advice, concrete.advice);
+assert.equal(noBox.status, "unclear");
+assert.deepEqual(noBox.evidence, []);
+const unconfirmed = diagnoseCombo({ ...concrete, status: "unclear", current: "套餐售价18元。", evidence: [] });
+assert.doesNotMatch(unconfirmed.current, /18/);
+assert.equal(unconfirmed.advice, concrete.advice);
+import { readableFailure } from "../src/lib/store-diagnosis/analyze";
+assert.match(readableFailure("截图格式或尺寸不支持，请重新选择图片"), /格式或尺寸/);
+assert.match(readableFailure("未识别到单店点餐页，请框选一家店的店名和商品区域"), /单店点餐页/);
+assert.match(readableFailure("云端识图未返回有效分析，可先手动编辑，避免重复提交"), /手动编辑/);
+assert.doesNotMatch(readableFailure("422"), /清晰/);
+assert.match(readableFailure("分析请求较多或正在处理中，请稍后再试"), /请求较多/);
+assert.match(readableFailure("截图格式、尺寸或可识别内容不足，请换清晰的顾客点餐页"), /手动编辑/);
+assert.throws(() => parseReport({ ...data, items: [{ ...items[0], advice: "" }] }, "demo"));

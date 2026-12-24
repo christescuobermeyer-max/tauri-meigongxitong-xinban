@@ -276,7 +276,7 @@ function Preview({ w, report }: { w: Workspace; report: Report }) {
           ))}
         </div>
         <div className="sd-muted">
-          第 {index + 1} 项依据 · {item.evidence.map((e) => e.text).join(" / ") || "未定位，请对照左侧截图补充"}
+          第 {index + 1} 项依据 · {item.evidence.map((e) => e.text).join(" / ") || "未自动定位，可点击左侧截图放置编号，也可直接核对文案"}
         </div>
         {flagged.length > 0 && (
           <div className="sd-warn">

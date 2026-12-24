@@ -151,20 +151,37 @@ export function parseReport(raw: unknown, id: string): Report {
   const data = raw as { schemaVersion: number; requestId: string; storeName: string; items: Item[] };
   if (data?.schemaVersion !== 1 || data.requestId !== id || !Array.isArray(data.items))
     throw Error("未能读取分析结果，请重试");
+  let hasAnalysis = false;
   const items = topics.map(([key], i): Item => {
     const matches = data.items.filter((it) => it?.key === key);
     const it = matches[0];
-    if (matches.length !== 1 || !["observed", "unclear"].includes(it.status) || !Array.isArray(it.evidence))
-      return missing(i);
-    const evidence = it.evidence
+    if (matches.length !== 1 || !["observed", "unclear"].includes(it.status)) return missing(i);
+    const current = clean(it.current);
+    const advice = clean(it.advice);
+    if (!current || !advice) return missing(i);
+    hasAnalysis = true;
+    const evidence = (Array.isArray(it.evidence) ? it.evidence : [])
       .filter((e) => validBox(e?.box) && clean(e.text))
       .slice(0, 4)
       .map((e) => ({ text: clean(e.text).slice(0, 100), box: e.box }));
-    if (!evidence.length) return missing(i);
-    const item: Item = { key, status: it.status, evidence, current: clean(it.current), advice: clean(it.advice) };
-    const blurryNumber = item.status === "unclear" && /\d/.test(item.current + item.advice);
-    if (!blurryNumber && !checkCopy(item)) return item;
-    if (it.status === "unclear") return { ...missing(i), status: "unclear", evidence };
+    // 无坐标的文案可以进入报告，标号等销售手动放置。存疑的数字不能连带抹掉另一句建议。
+    if (!evidence.length || it.status === "unclear") {
+      const fallback = missing(i);
+      const safe = (field: "current" | "advice", value: string) =>
+        !/\d/.test(value) && !checkCopy({ ...fallback, [field]: value });
+      const safeCurrent = safe("current", current);
+      const safeAdvice = safe("advice", advice);
+      if (!evidence.length && !safeCurrent && !safeAdvice) return fallback;
+      return {
+        key,
+        status: "unclear",
+        evidence,
+        current: safeCurrent ? current : fallback.current,
+        advice: safeAdvice ? advice : fallback.advice,
+      };
+    }
+    const item: Item = { key, status: "observed", evidence, current, advice };
+    if (!checkCopy(item)) return item;
     return cautiousItem(i, evidence);
   });
   const combo = items.find((it) => it.key === "combos" && it.status === "missing");
@@ -172,8 +189,7 @@ export function parseReport(raw: unknown, id: string): Report {
     const copy = comboSuggestion(items.find((it) => it.key === "dishes"));
     if (copy && !checkCopy({ ...copy, evidence: [] })) Object.assign(combo, copy);
   }
-  if (items.filter((it) => it.evidence.length).length < 3)
-    throw Error("可识别的信息太少，请换一张带店招、分类和菜品的顾客点餐页截图");
+  if (!hasAnalysis) throw Error("云端未返回有效分析，可先手动编辑，避免重复提交");
   return { storeName: clean(data.storeName), items };
 }
 

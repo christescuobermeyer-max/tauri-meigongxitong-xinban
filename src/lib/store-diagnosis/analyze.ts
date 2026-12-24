@@ -37,8 +37,11 @@ export function readableFailure(e: unknown) {
   const message = String(e);
   if (/登录|401|鉴权/.test(message)) return "登录已失效，请重新登录";
   if (/413|过大/.test(message)) return "截图过大，请先框选单店区域";
+  if (/未识别到单店点餐页/.test(message)) return "未识别到单店点餐页，请框选一家店的店名和商品区域";
+  if (/422|可识别内容不足|未返回有效分析|502/.test(message))
+    return "云端识图未返回有效分析，可先手动编辑，避免重复提交";
   if (/429|重复提交|请求较多|限流/.test(message)) return "请求较多，请稍后再分析";
-  if (/422|格式|尺寸/.test(message)) return "请换清晰的顾客点餐页截图";
+  if (/400|格式|尺寸/.test(message)) return "截图格式或尺寸不支持，请重新选择图片";
   if (/超时|超过|Timeout|Abort/.test(message)) return "等待超时，上游可能仍在处理，请勿连续提交";
   return "云端识图暂不可用，请检查网络后再试";
 }
