@@ -84,9 +84,7 @@ export default function usePictureWallWorkspace({
     return true;
   }
 
-  async function handleGenerate() {
-    if (!validateInputs()) return;
-
+  async function generateOne(image: UploadedImage) {
     const snapshot = {
       shopName: shopName.trim(),
       generationLine,
@@ -95,6 +93,39 @@ export default function usePictureWallWorkspace({
         brandStyle: brandStyle || undefined,
       },
     };
+
+    const started = Date.now();
+    setEntries((previous) =>
+      applyPictureWallEntryUpdate(previous, image.id, (item) => ({
+        ...item,
+        status: "running",
+        errorMessage: undefined,
+      }))
+    );
+
+    const item = await generatePictureWallItem(image, snapshot.shopName, snapshot.generationLine, {
+      appearance: snapshot.appearance,
+      onAttempt: (attempt) =>
+        setEntries((previous) =>
+          applyPictureWallEntryUpdate(previous, image.id, (current) => ({
+            ...current,
+            status: "running",
+            errorMessage: undefined,
+            attempt,
+          }))
+        ),
+    });
+    onRecordHistory("picture_wall", item, snapshot.shopName, PICTURE_WALL_PLATFORM);
+    setEntries((previous) =>
+      applyPictureWallEntryUpdate(previous, image.id, {
+        ...item,
+        elapsedMs: Date.now() - started,
+      })
+    );
+  }
+
+  async function handleGenerate() {
+    if (!validateInputs()) return;
 
     const failedSourceImageIds = getPictureWallFailedSourceImageIds(entries);
     const shouldRetryFailedOnly = failedSourceImageIds.length > 0;
@@ -115,35 +146,8 @@ export default function usePictureWallWorkspace({
     );
 
     for (const image of targetImages) {
-      const started = Date.now();
-      setEntries((previous) =>
-        applyPictureWallEntryUpdate(previous, image.id, (item) => ({
-          ...item,
-          status: "running",
-          errorMessage: undefined,
-        }))
-      );
-
       try {
-        const item = await generatePictureWallItem(image, snapshot.shopName, snapshot.generationLine, {
-          appearance: snapshot.appearance,
-          onAttempt: (attempt) =>
-            setEntries((previous) =>
-              applyPictureWallEntryUpdate(previous, image.id, (current) => ({
-                ...current,
-                status: "running",
-                errorMessage: undefined,
-                attempt,
-              }))
-            ),
-        });
-        onRecordHistory("picture_wall", item, snapshot.shopName, PICTURE_WALL_PLATFORM);
-        setEntries((previous) =>
-          applyPictureWallEntryUpdate(previous, image.id, {
-            ...item,
-            elapsedMs: Date.now() - started,
-          })
-        );
+        await generateOne(image);
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error);
         const attempt = getAutoRetryAttempt(error);
@@ -159,6 +163,7 @@ export default function usePictureWallWorkspace({
   }
 
   async function handleRetry(sourceImageId: string) {
+    if (busy || downloadStatus?.active) return;
     if (!shopName.trim()) {
       onToast("请输入店铺名称", "error");
       return;
@@ -169,47 +174,17 @@ export default function usePictureWallWorkspace({
       return;
     }
 
-    const snapshot = {
-      shopName: shopName.trim(),
-      generationLine,
-      appearance: {
-        themeColor: themeColor || undefined,
-        brandStyle: brandStyle || undefined,
-      },
-    };
-
-    const started = Date.now();
-    setEntries((previous) =>
-      applyPictureWallEntryUpdate(previous, sourceImageId, (item) => ({
-        ...item,
-        status: "running",
-        errorMessage: undefined,
-      }))
-    );
-
+    const original = entries.find((entry) => entry.sourceImageId === sourceImageId)?.item;
     try {
-      const item = await generatePictureWallItem(image, snapshot.shopName, snapshot.generationLine, {
-        appearance: snapshot.appearance,
-        onAttempt: (attempt) =>
-          setEntries((previous) =>
-            applyPictureWallEntryUpdate(previous, sourceImageId, (current) => ({
-              ...current,
-              status: "running",
-              errorMessage: undefined,
-              attempt,
-            }))
-          ),
-      });
-      onRecordHistory("picture_wall", item, snapshot.shopName, PICTURE_WALL_PLATFORM);
-      setEntries((previous) =>
-        applyPictureWallEntryUpdate(previous, sourceImageId, {
-          ...item,
-          elapsedMs: Date.now() - started,
-        })
-      );
-      onToast("该图片墙已重新生成完成", "success");
+      await generateOne(image);
+      onToast("本张图片已重新生成", "success");
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
+      if (original?.status === "succeeded") {
+        setEntries((previous) => applyPictureWallEntryUpdate(previous, sourceImageId, original));
+        onToast(`重新生成失败，已保留原图：${message}`, "error");
+        return;
+      }
       const attempt = getAutoRetryAttempt(error);
       setEntries((previous) =>
         applyPictureWallEntryUpdate(previous, sourceImageId, (item) => ({

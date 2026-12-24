@@ -115,6 +115,7 @@ export default function PictureWallPage({
               <ImageUpload
                 images={images}
                 onChange={setImages}
+                disabled={busy}
                 maxCount={targetCount}
                 dropzoneTitle={`点击、拖拽或 Ctrl+V 粘贴 ${targetCount} 张图片墙产品图`}
                 compressedLabel="图片墙参考总"
@@ -143,6 +144,7 @@ export default function PictureWallPage({
         targetCount={targetCount}
         downloadStatus={downloadStatus}
         busy={busy}
+        retryDisabled={submitDisabled}
         onDownload={onDownload}
         onDownloadSingle={onDownloadSingle}
         onRetry={onRetry}

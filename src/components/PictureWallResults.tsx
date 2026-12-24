@@ -19,6 +19,7 @@ interface Props {
   targetCount: PictureWallTargetCount;
   downloadStatus: (PictureWallDownloadProgress & { active: boolean }) | null;
   busy: boolean;
+  retryDisabled: boolean;
   onDownload: () => void;
   onDownloadSingle: (sourceImageId: string) => void;
   onRetry: (sourceImageId: string) => void;
@@ -31,6 +32,7 @@ export default function PictureWallResults({
   targetCount,
   downloadStatus,
   busy,
+  retryDisabled,
   onDownload,
   onDownloadSingle,
   onRetry,
@@ -80,6 +82,7 @@ export default function PictureWallResults({
                 entry={entry}
                 index={index}
                 busy={busy}
+                retryDisabled={retryDisabled}
                 downloading={downloadStatus?.active === true}
                 onRetry={onRetry}
                 onDownloadSingle={onDownloadSingle}
@@ -97,6 +100,7 @@ function PictureWallTile({
   entry,
   index,
   busy,
+  retryDisabled,
   downloading,
   onRetry,
   onDownloadSingle,
@@ -104,6 +108,7 @@ function PictureWallTile({
   entry: PictureWallEntry;
   index: number;
   busy: boolean;
+  retryDisabled: boolean;
   downloading: boolean;
   onRetry: (sourceImageId: string) => void;
   onDownloadSingle: (sourceImageId: string) => void;
@@ -113,6 +118,20 @@ function PictureWallTile({
   const isTileBusy = status === "queued" || status === "running";
   const errorMessage = getPictureWallErrorMessage(entry.item.errorMessage);
   const previewUrl = getGenerationPreviewUrl(entry.item);
+  const retryTitle = `重新生成第 ${index + 1} 张`;
+  const retryButton = (
+    <button
+      className="btn btn--secondary btn--sm picture-wall-tile__retry"
+      type="button"
+      title={retryTitle}
+      aria-label={retryTitle}
+      disabled={retryDisabled || downloading}
+      onClick={() => onRetry(entry.sourceImageId)}
+    >
+      <IconRefresh style={{ width: 13, height: 13 }} />
+      重试
+    </button>
+  );
 
   async function handleCopyImage() {
     try {
@@ -152,15 +171,7 @@ function PictureWallTile({
               {errorMessage.short}
             </span>
           </div>
-          <button
-            className="btn btn--secondary btn--sm picture-wall-tile__retry"
-            disabled={busy}
-            onClick={() => onRetry(entry.sourceImageId)}
-            type="button"
-          >
-            <IconRefresh style={{ width: 13, height: 13 }} />
-            重试
-          </button>
+          {retryButton}
         </div>
       ) : null}
       <div className="picture-wall-tile__preview" data-busy={isTileBusy}>
@@ -194,6 +205,7 @@ function PictureWallTile({
       </div>
       {status === "succeeded" && entry.item.rawBase64 ? (
         <div className="picture-wall-tile__footer">
+          {retryButton}
           <button
             className="btn btn--ghost btn--sm"
             type="button"
