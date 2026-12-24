@@ -1,7 +1,7 @@
 import { deepEqual, equal, ok } from "node:assert/strict";
 import { resolveReferenceImages } from "../src/lib/generation-flow";
 import { buildProductBatchPrompt } from "../src/lib/prompts";
-import { resolveProductBatchReferenceImages, groupProductImages } from "../src/lib/product-batch";
+import { resolveProductBatchReferenceImages } from "../src/lib/product-batch";
 import type { UploadedImage } from "../src/types";
 
 const images = Array.from({ length: 20 }, (_, i) =>
@@ -15,34 +15,21 @@ for (const kind of ["product", "detail_page"] as const) {
   deepEqual(resolveReferenceImages(kind, five), ["product-0"]);
 }
 
-for (let count = 1; count <= 20; count++) {
-  const products = images.slice(0, count);
-  const groups = groupProductImages(products).map((items, index) => ({
-    ids: items.map((item) => item.id),
-    url: "sheet-" + index,
-  }));
-  ok(groups.length <= 6);
-  ok(groups.every((group) => group.ids.length <= (count > 6 ? 4 : 1)));
-  deepEqual(groups.flatMap((group) => group.ids), products.map((item) => item.id));
-  for (const product of products) {
-    const { referenceImages, productSet } = resolveProductBatchReferenceImages(
-      { style: "style", groups }, product.id
-    );
-    equal(referenceImages[0], "style");
-    deepEqual(referenceImages.slice(1).sort(), groups.map((group) => group.url).sort());
-    const main = groups.find((group) => group.url === referenceImages[1])!;
-    if (count === 1) {
-      equal(productSet, undefined);
-      continue;
-    }
-    ok(productSet);
-    equal(main.ids[productSet.focusIndex], product.id);
-    deepEqual(productSet.sizes, referenceImages.slice(1).map((url) => groups.find((g) => g.url === url)!.ids.length));
-    const prompt = buildProductBatchPrompt("测试店铺", "测试产品", "meituan", {}, {
-      includeShopName: false, includeProductName: false, matchReferenceBowl: true, productSet,
+// 全店图的 20 款产品必须独立生成，重试任意一款时也只能带上它自己的产品图。
+const style = { productOssUrl: "style" } as UploadedImage;
+for (const image of [...images, images[12]]) {
+  const references = resolveProductBatchReferenceImages([style], image);
+  deepEqual(references, ["style", image.productOssUrl]);
+  deepEqual(resolveReferenceImages("product", images, references), references);
+}
+for (const includeShopName of [true, false]) {
+  for (const includeProductName of [true, false]) {
+    const prompt = buildProductBatchPrompt("测试店铺", "测试菜品", "meituan", {}, {
+      includeShopName, includeProductName, matchReferenceBowl: true,
     });
-    ok(prompt.includes(`全部${count}款产品`));
-    ok(prompt.includes("碗的形状"));
-    ok(!/测试店铺|测试产品|只包含两张|只从产品图列表/.test(prompt));
+    ok(prompt.includes("每次只从产品图列表中取当前正在生成的这一张产品图"));
+    ok(!prompt.includes("每款都要清晰可辨"));
+    equal(prompt.includes("测试店铺"), includeShopName);
+    equal(prompt.includes("测试菜品"), includeProductName);
   }
 }

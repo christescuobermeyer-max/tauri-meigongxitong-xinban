@@ -123,7 +123,7 @@ export default function ProductBatchGeneratePanel({
             </div>
             <span className="field__hint">
               {productNameMode === "with"
-                ? "每张图只标注当前主打产品的名称"
+                ? "默认会把各产品名称分别替换到对应的全店图文案中"
                 : "生成时会去掉参考设计风格图中的产品名称"}
             </span>
           </div>
@@ -162,14 +162,14 @@ export default function ProductBatchGeneratePanel({
               compressedLabel="风格参考总"
             />
             <span className="field__hint">
-              这里上传“制作1张设计图”的成图。风格图只用于参考配色、光影和版式，产品来自下方上传的图片。
+              这里上传“制作1张设计图”的成图。每次生成只发送 1 张参考设计风格图 + 当前这一张产品图；这里的第 1 张传给系统的参考图是参考设计风格图，不是产品图列表的第 1 张、第 2 张
             </span>
           </div>
 
           <div className="field">
             <label className="field__label">产品图（参考素材）</label>
             <ImageUpload images={images} onChange={setImages} maxCount={PRODUCT_BATCH_MAX_IMAGES} />
-            <span className="field__hint">最多上传 {PRODUCT_BATCH_MAX_IMAGES} 张产品图。每张全店图都将展示全部产品，按上传顺序轮流突出当前产品。</span>
+            <span className="field__hint">最多一次上传 {PRODUCT_BATCH_MAX_IMAGES} 张产品图。系统会逐张生成，每次只取当前这一张产品图作为第 2 张参考图</span>
           </div>
 
           <div style={{ marginTop: 18 }}>
@@ -180,7 +180,7 @@ export default function ProductBatchGeneratePanel({
             >
               <IconSparkles style={{ width: 14, height: 14 }} />
               {uploadingOss
-                ? `正在准备参考素材…`
+                ? `正在上传素材到 OSS（${images.length + styleImages.length} 张）…`
                 : busy
                   ? "制作中…"
                   : shopMissing ? "先填写店铺名称" : "开始制作全店图"}
@@ -189,7 +189,8 @@ export default function ProductBatchGeneratePanel({
               <div className="upload-progress-banner" role="status" aria-live="polite">
                 <span className="upload-progress-banner__spinner" aria-hidden="true" />
                 <span>
-                  正在整理并上传 {images.length} 款产品和参考设计风格图，请勿重复点击或关闭页面…
+                  正在将 {images.length + styleImages.length} 张素材分批并发上传到云端（每批 3
+                  张，失败自动重试），请勿重复点击或关闭页面…
                 </span>
               </div>
             )}

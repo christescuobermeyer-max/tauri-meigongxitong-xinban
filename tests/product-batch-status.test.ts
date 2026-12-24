@@ -80,8 +80,8 @@ equal(hookSource.includes("syncProductBatchEntries(images, previous)"), true);
 equal(hookSource.includes("images.length > PRODUCT_BATCH_MAX_IMAGES"), true);
 equal(hookSource.includes("制作全店图最多支持 ${PRODUCT_BATCH_MAX_IMAGES} 张产品图"), true);
 equal(hookSource.includes("for (const image of syncedImages)"), true);
-equal(hookSource.includes("await runBatchItem(image, references, snapshot)"), true);
-equal(hookSource.includes("return await runBatchItem(syncedImage, references, snapshot)"), true);
+equal(hookSource.includes("await runBatchItem(image, syncedStyleImages, snapshot)"), true);
+equal(hookSource.includes("return await runBatchItem(syncedImage, syncedStyleImages, snapshot)"), true);
 equal(hookSource.includes("downloadAll"), true);
 equal(hookSource.includes("downloadProductBatchItems"), true);
 

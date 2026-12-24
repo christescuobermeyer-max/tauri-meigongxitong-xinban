@@ -74,8 +74,8 @@ equal(batchPanelSource.includes("参考设计风格图"), true);
 equal(batchPanelSource.includes("PRODUCT_BATCH_MAX_IMAGES"), true);
 equal(batchPanelSource.includes("maxCount={PRODUCT_BATCH_MAX_IMAGES}"), true);
 equal(batchPanelSource.includes("最多一次批量制作 {PRODUCT_BATCH_MAX_IMAGES} 张全店产品图"), true);
-equal(batchPanelSource.includes("每张全店图都将展示全部产品"), true);
-equal(batchPanelSource.includes("轮流突出当前产品"), true);
+equal(batchPanelSource.includes("每次生成只发送 1 张参考设计风格图 + 当前这一张产品图"), true);
+equal(batchPanelSource.includes("不是产品图列表的第 1 张、第 2 张"), true);
 equal(batchPanelSource.includes("产品名称显示方式"), true);
 equal(batchPanelSource.includes("带产品名称"), true);
 equal(batchPanelSource.includes("不带产品名称"), true);
@@ -84,7 +84,7 @@ equal(batchPanelSource.includes("参考图碗一致"), true);
 equal(batchPanelSource.includes("参考图碗不一致"), true);
 equal(batchPanelSource.includes("referenceBowlMode"), true);
 equal(batchPanelSource.includes("buildProductBatchPrompt"), false);
-equal(batchPanelSource.includes("风格图只用于参考"), true);
+equal(batchPanelSource.includes("传给系统的参考图"), true);
 equal(batchPanelSource.includes("传给模型的参考图"), false);
 equal(
   batchPanelSource.indexOf("参考设计风格图") < batchPanelSource.indexOf("产品图（参考素材）"),
