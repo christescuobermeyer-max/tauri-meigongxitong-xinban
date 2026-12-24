@@ -18,9 +18,8 @@ VECTORENGINE_IMAGE_2_API_KEY=线路3复用Zikl key
 POCKGO_IMAGE_2_API_KEY=线路4 key
 APIMART_IMAGE_2_API_KEY=线路5 key
 
-# 品牌故事文案接口（仅启用向量引擎线路；图片仍走上述 image-2 线路）
-BRAND_STORY_THREAD1_BASE_URL=https://api.zhongzhuan.vip
-BRAND_STORY_THREAD1_TEXT_API_KEY=品牌故事文案 key
+# 3.0.100 起品牌故事、菜单、产品名、经营数据和外卖截图分析统一用 Tk1688
+# 仅由网关进程注入 TK1688_TEXT_API_KEY，模型为 gemini-3.5-flash-lite
 
 ALI_OSS_REGION=oss-cn-hangzhou
 ALI_OSS_ACCESS_KEY_ID=你的 OSS access key id

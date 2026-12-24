@@ -38,8 +38,14 @@ fn rejects_too_short_store_name() {
 }
 
 #[test]
-fn thread1_defaults_to_openlux() {
-    let runtime = thread_runtime_env(BrandStoryThreadId::Thread1);
-    assert_eq!(runtime.base_url_default, "https://api.openlux.ai");
-    assert_eq!(runtime.base_url_keys[0], "BRAND_STORY_THREAD1_BASE_URL");
+fn all_threads_share_tk1688_chat() {
+    for definition in BRAND_STORY_THREAD_DEFINITIONS {
+        assert_eq!(definition.protocol, BrandStoryProtocol::OpenAi);
+        let req = build_text_request(definition.protocol, text_model::BASE_URL,
+            definition.text_model, "dummy", "小店", "面馆", "示例");
+        assert_eq!(req.url, "https://api.tk1688.com/v1/chat/completions");
+        assert_eq!(req.body["model"], "gemini-3.5-flash-lite");
+        assert_eq!(req.headers[0].1, "Bearer dummy");
+        assert!(!req.body.to_string().contains("dummy"));
+    }
 }

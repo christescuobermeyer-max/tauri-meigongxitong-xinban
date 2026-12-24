@@ -49,12 +49,3 @@ pub(super) fn extract_json_block(text: &str) -> String {
     }
     text.to_string()
 }
-
-pub(super) fn truncate(text: &str, max: usize) -> String {
-    if text.chars().count() <= max {
-        text.to_string()
-    } else {
-        let cut: String = text.chars().take(max).collect();
-        format!("{cut}…")
-    }
-}

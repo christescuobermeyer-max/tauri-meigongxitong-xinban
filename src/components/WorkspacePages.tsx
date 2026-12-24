@@ -1,3 +1,4 @@
+import StoreDiagnosisPage from "./workspace/StoreDiagnosisPage";
 import AdminPage from "./AdminPage";
 import ProductAnimationWorkspacePage from "./workspace/ProductAnimationWorkspacePage";
 import MenuDesignPage from "./MenuDesignPage";
@@ -36,6 +37,12 @@ function CapacityNotice({ workspace }: Props) {
 export default function WorkspacePages({ workspace }: Props) {
   if (workspace.tab === "productGif") {
     return <ProductAnimationWorkspacePage workspace={workspace.productAnimation} />;
+  }
+  if (workspace.tab === "storeDiagnosis") {
+    return <div className="page page--single">
+      <CapacityNotice workspace={workspace} />
+      <StoreDiagnosisPage workspace={workspace.storeDiagnosis} full={workspace.generationCapacityFull} />
+    </div>;
   }
   if (workspace.tab === "menuDesign") {
     return <div className="page menu-design-page">

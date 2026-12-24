@@ -537,7 +537,7 @@ dependencies = [
 
 [[package]]
 name = "csgh-image-studio"
-version = "3.0.99"
+version = "3.0.100"
 dependencies = [
  "aliyun-oss-rust-sdk",
  "anyhow",
@@ -563,6 +563,7 @@ dependencies = [
  "tokio",
  "tower-http",
  "uuid",
+ "windows",
 ]
 
 [[package]]

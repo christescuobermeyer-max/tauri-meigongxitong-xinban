@@ -70,6 +70,19 @@ pub(crate) async fn product_names_organize(
     product_names::organize(req).await.map(Json).map_err(GatewayError::bad_gateway)
 }
 
+pub(crate) async fn store_diagnosis_analyze(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(req): Json<store_diagnosis::Request>,
+) -> Result<Json<serde_json::Value>, GatewayError> {
+    let user = verify_access_token(&state, &headers).await?;
+    store_diagnosis::run(user, req).await.map(Json).map_err(|code| match code {
+        422 => GatewayError { status: StatusCode::UNPROCESSABLE_ENTITY, message: "截图格式、尺寸或可识别内容不足，请换清晰的顾客点餐页".into() },
+        429 => GatewayError::too_many_requests("分析请求较多或正在处理中，请稍后再试"),
+        _ => GatewayError::bad_gateway("店铺截图分析暂不可用，请稍后再试"),
+    })
+}
+
 pub(crate) async fn data_analysis_extract(
     State(state): State<AppState>,
     headers: HeaderMap,

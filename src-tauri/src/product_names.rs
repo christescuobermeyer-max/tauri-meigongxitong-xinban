@@ -1,6 +1,6 @@
 //! 表格批量生成 · 输入文字模式：把用户随手粘贴的产品名称文字交给文字模型整理成规整的产品名单。
 use crate::brand_story_clients::{build_openai_chat_completions_url, extract_text_from_response, BrandStoryProtocol};
-use crate::env_config::read_required_env;
+use crate::text_model;
 use crate::http_client::build_api_client;
 use crate::prompt_templates::render_prompt_from_default_store;
 use serde::{Deserialize, Serialize};
@@ -137,12 +137,8 @@ pub fn parse_items(reply: &str) -> Result<Vec<ProductNameItem>, String> {
 
 pub async fn organize(req: ProductNamesOrganizeRequest) -> Result<ProductNamesOrganizeResponse, String> {
     validate(&req)?;
-    let key = read_required_env(&["MENU_TEXT_API_KEY", "BRAND_STORY_THREAD1_TEXT_API_KEY", "TEXT_API_KEY", "IMAGE_2_API_KEY"])?;
-    let base = std::env::var("MENU_TEXT_BASE_URL")
-        .or_else(|_| std::env::var("BRAND_STORY_THREAD1_BASE_URL"))
-        .or_else(|_| std::env::var("API_BASE_URL"))
-        .unwrap_or_else(|_| "https://api.zhongzhuan.vip".into());
-    let model = std::env::var("MENU_TEXT_MODEL").unwrap_or_else(|_| "gemini-3.1-flash-lite".into());
+    let key = text_model::api_key()?;
+    let model = text_model::MODEL;
     let system = render_prompt_from_default_store("product_table.organize_names", json!({ "maxItems": MAX_ITEMS }))?;
     let shop = req.shop_name.trim();
     let user = format!(
@@ -151,7 +147,7 @@ pub async fn organize(req: ProductNamesOrganizeRequest) -> Result<ProductNamesOr
         req.text.trim()
     );
     let response = build_api_client("product-names-organize")?
-        .post(build_openai_chat_completions_url(&base))
+        .post(build_openai_chat_completions_url(text_model::BASE_URL))
         .bearer_auth(key)
         .json(&json!({
             "model": model,

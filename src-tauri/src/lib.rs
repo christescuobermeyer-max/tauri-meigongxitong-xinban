@@ -15,6 +15,7 @@ mod app_update;
 mod balance;
 mod brand_story;
 mod brand_story_clients;
+mod text_model;
 mod gateway_limiter;
 mod gateway_pause_state;
 mod gateway_queue;
@@ -43,6 +44,8 @@ mod xiaohongshu_cookie_support;
 mod xiaohongshu_guard;
 #[cfg(feature = "tauri-commands")]
 mod window_fit;
+#[cfg(feature = "tauri-commands")]
+mod store_ocr;
 mod yunwu_edit;
 
 #[cfg(feature = "tauri-commands")]
@@ -60,6 +63,7 @@ pub fn run() {
             admin_user::admin_create_user,
             admin_user::admin_soft_delete_user,
             app_update::install_app_update,
+            store_ocr::read_store_screenshot,
             image_proc::compress_generated_image,
             image_proc::select_images,
             image_proc::select_image_folder,

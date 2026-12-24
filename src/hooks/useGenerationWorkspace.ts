@@ -22,8 +22,8 @@ export default function useGenerationWorkspace({ userId }: { userId: string }) {
   const startedAt = useRef<number | null>(null);
   const { recordHistory, ...history } = useWorkspaceHistory({ userId, tab, generationLine, onToast: toast.show });
   const slots = useWorkspaceSlots({ generationLine, setGenerationLine, toast, recordHistory });
-  const { menuDesign, ...slotGroups } = slots;
-  const activeGenerationTaskCount = Number(menuDesign.busy) +
+  const { menuDesign, storeDiagnosis, ...slotGroups } = slots;
+  const activeGenerationTaskCount = Number(menuDesign.busy) + Number(storeDiagnosis.busy) +
     Object.values(slotGroups).reduce((count, group) => count + group.filter((slot) => slot.busy).length, 0);
   const generationTaskLimit = FRONTEND_GENERATION_USER_LIMIT;
   const generationCapacityFull = activeGenerationTaskCount >= generationTaskLimit;

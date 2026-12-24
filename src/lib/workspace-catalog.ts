@@ -8,6 +8,7 @@ type WorkspaceDefinition = {
 };
 
 export const WORKSPACE_CATALOG = {
+  storeDiagnosis: { title: "外卖截图分析", label: "外卖截图分析", description: "顾客点餐页 / 店铺诊断报告", icon: "store" },
   avatarStorefront: { title: "三件套设计", label: "三件套设计", description: "头像 / 店招 / 海报", icon: "designSuite" },
   productImage: { title: "制作1张设计图", label: "制作1张设计图", description: "单张高质感产品主图", icon: "image" },
   productGif: { title: "动图制作", label: "动图制作", description: "菜品图加动效，或视频截取片段转动图", icon: "sparkles" },

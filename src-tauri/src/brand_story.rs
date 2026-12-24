@@ -1,13 +1,13 @@
 //! 品牌故事工作区 — 文案生成与线路可用性
 //!
-//! - 4 条线路（thread1..thread4）映射到不同的文本接口供应商
+//! - 4 条线路（thread1..thread4）保留旧客户端选项，统一走 Tk1688
 //! - 文案部分走 Rust 端，密钥不暴露到前端
 //! - 图片部分由前端通过现有 image-2 `generate_image` 接口完成
 
 use crate::brand_story_clients::{
     build_text_request, extract_text_from_response, BrandStoryProtocol,
 };
-use crate::env_config::read_required_env;
+use crate::text_model;
 use crate::http_client::{build_api_client, format_reqwest_error};
 use crate::prompt_templates;
 use serde::{Deserialize, Serialize};
@@ -64,30 +64,30 @@ pub const BRAND_STORY_THREAD_DEFINITIONS: [BrandStoryThreadDefinition; 4] = [
     BrandStoryThreadDefinition {
         id: BrandStoryThreadId::Thread1,
         name: "线路1",
-        description: "向量引擎",
+        description: "Tk1688",
         protocol: BrandStoryProtocol::OpenAi,
-        text_model: "gemini-3.1-flash-lite",
+        text_model: text_model::MODEL,
     },
     BrandStoryThreadDefinition {
         id: BrandStoryThreadId::Thread2,
         name: "线路2",
-        description: "糖果-API",
+        description: "Tk1688",
         protocol: BrandStoryProtocol::OpenAi,
-        text_model: "gemini-3-flash-preview",
+        text_model: text_model::MODEL,
     },
     BrandStoryThreadDefinition {
         id: BrandStoryThreadId::Thread3,
         name: "线路3",
-        description: "向量-API",
-        protocol: BrandStoryProtocol::Gemini,
-        text_model: "gemini-3.1-flash-lite",
+        description: "Tk1688",
+        protocol: BrandStoryProtocol::OpenAi,
+        text_model: text_model::MODEL,
     },
     BrandStoryThreadDefinition {
         id: BrandStoryThreadId::Thread4,
         name: "线路4",
-        description: "128API",
+        description: "Tk1688",
         protocol: BrandStoryProtocol::OpenAi,
-        text_model: "gemini-3-flash-preview",
+        text_model: text_model::MODEL,
     },
 ];
 
@@ -135,9 +135,6 @@ pub struct BrandStoryThreadAvailability {
 }
 
 
-#[path = "brand_story/runtime.rs"]
-mod runtime;
-use runtime::*;
 #[path = "brand_story/service.rs"]
 mod service;
 use service::*;

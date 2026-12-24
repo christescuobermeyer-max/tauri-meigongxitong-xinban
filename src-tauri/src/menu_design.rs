@@ -1,5 +1,5 @@
 use crate::brand_story_clients::{build_openai_chat_completions_url, extract_text_from_response, BrandStoryProtocol};
-use crate::env_config::read_required_env;
+use crate::text_model;
 use crate::http_client::build_api_client;
 use crate::prompt_templates::render_prompt_from_default_store;
 use base64::Engine;
@@ -43,17 +43,15 @@ fn validate(req: &MenuOrganizeRequest) -> Result<(), String> {
 
 pub async fn organize(req: MenuOrganizeRequest) -> Result<MenuOrganizeResponse, String> {
     validate(&req)?;
-    let key = read_required_env(&["MENU_TEXT_API_KEY", "BRAND_STORY_THREAD1_TEXT_API_KEY", "TEXT_API_KEY", "IMAGE_2_API_KEY"])?;
-    let base = std::env::var("MENU_TEXT_BASE_URL").or_else(|_| std::env::var("BRAND_STORY_THREAD1_BASE_URL"))
-        .or_else(|_| std::env::var("API_BASE_URL")).unwrap_or_else(|_| "https://api.zhongzhuan.vip".into());
-    let model = std::env::var("MENU_TEXT_MODEL").unwrap_or_else(|_| "gemini-3.1-flash-lite".into());
+    let key = text_model::api_key()?;
+    let model = text_model::MODEL;
     let system = render_prompt_from_default_store("menu.organize", json!({}))?;
     let mut content = vec![json!({"type":"text", "text": format!("经营品类：{}\n原始菜单资料：\n{}", req.category, req.text)})];
     for screenshot in req.screenshots {
         content.push(json!({"type":"image_url","image_url":{"url":screenshot}}));
     }
     let response = build_api_client("menu-organize")?
-        .post(build_openai_chat_completions_url(&base))
+        .post(build_openai_chat_completions_url(text_model::BASE_URL))
         .bearer_auth(key)
         .json(&json!({"model":model,"messages":[{"role":"system","content":system},{"role":"user","content":content}],"temperature":0.1,"stream":false}))
         .send().await.map_err(|_| "菜单整理请求失败，请稍后重试")?;

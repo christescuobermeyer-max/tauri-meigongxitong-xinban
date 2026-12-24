@@ -1,6 +1,6 @@
 [package]
 name = "csgh-image-studio"
-version = "3.0.99"
+version = "3.0.100"
 description = "呈尚策划 · 美工生图系统PRO"
 authors = ["呈尚策划"]
 edition = "2021"
@@ -42,11 +42,14 @@ log = "0.4"
 dotenvy = "0.15"
 chrono = "0.4"
 regex = "1.10"
-uuid = { version = "1", features = ["v4"] }
+uuid = { version = "1", features = ["v4", "serde"] }
 aliyun-oss-rust-sdk = { version = "0.2.2", default-features = false, features = ["async"] }
 axum = "0.7"
 tower-http = { version = "0.6", features = ["cors"] }
 rand = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61.3", features = ["Globalization", "Media_Ocr", "Graphics_Imaging", "Security_Cryptography", "Storage_Streams"] }
 
 [profile.release]
 panic = "abort"

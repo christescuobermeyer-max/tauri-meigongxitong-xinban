@@ -1,7 +1,7 @@
 // 数据分析截图读数：截图只交给视觉文本模型提取指标，生图阶段不再携带截图。
 // 截图直接送进 image edits 接口时，上游有一半以上概率把原截图原样返回。
 use crate::brand_story_clients::{build_openai_chat_completions_url, extract_text_from_response, BrandStoryProtocol};
-use crate::env_config::read_required_env;
+use crate::text_model;
 use crate::http_client::build_api_client;
 use crate::prompt_templates::render_prompt_from_default_store;
 use base64::Engine;
@@ -46,17 +46,15 @@ fn normalize_metrics(text: &str) -> Result<String, String> {
 
 pub async fn extract(req: DataAnalysisExtractRequest) -> Result<DataAnalysisExtractResponse, String> {
     validate(&req)?;
-    let key = read_required_env(&["BRAND_STORY_THREAD1_TEXT_API_KEY", "TEXT_API_KEY", "IMAGE_2_API_KEY"])?;
-    let base = std::env::var("BRAND_STORY_THREAD1_BASE_URL")
-        .or_else(|_| std::env::var("API_BASE_URL")).unwrap_or_else(|_| "https://api.zhongzhuan.vip".into());
-    let model = std::env::var("DATA_ANALYSIS_TEXT_MODEL").unwrap_or_else(|_| "gemini-3.1-flash-lite".into());
+    let key = text_model::api_key()?;
+    let model = text_model::MODEL;
     let system = render_prompt_from_default_store("data_analysis.extract", json!({}))?;
     let content = json!([
         {"type": "text", "text": "请识别这张外卖店铺数据截图里的全部指标。"},
         {"type": "image_url", "image_url": {"url": req.screenshot}}
     ]);
     let response = build_api_client("data-analysis-extract")?
-        .post(build_openai_chat_completions_url(&base))
+        .post(build_openai_chat_completions_url(text_model::BASE_URL))
         .bearer_auth(key)
         .json(&json!({"model":model,"messages":[{"role":"system","content":system},{"role":"user","content":content}],"temperature":0,"stream":false}))
         .send().await.map_err(|_| "数据截图识别请求失败，请稍后重试")?;

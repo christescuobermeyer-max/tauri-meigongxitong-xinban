@@ -1,4 +1,5 @@
 import useBrandStoryWorkspace from "../useBrandStoryWorkspace";
+import useStoreDiagnosisWorkspace from "../useStoreDiagnosisWorkspace";
 import useMenuDesignWorkspace from "../useMenuDesignWorkspace";
 import useDataAnalysisWorkspace from "../useDataAnalysisWorkspace";
 import useDetailPageWorkspace from "../useDetailPageWorkspace";
@@ -153,6 +154,7 @@ export function useWorkspaceSlots({ generationLine, setGenerationLine, toast, re
     useDataAnalysisWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
     useDataAnalysisWorkspace({ generationLine, onToast: toast.show, onRecordHistory: recordHistory }),
   ] as const;
+  const storeDiagnosis = useStoreDiagnosisWorkspace();
   const menuDesign = useMenuDesignWorkspace({ onToast: toast.show, onRecordHistory: recordHistory });
-  return { threePieceSlots, productImageSlots, productBatchSlots, productTableSlots, packageImageSlots, pictureWallSlots, pSignboardSlots, imageEditSlots, detailPageSlots, brandStorySlots, dataAnalysisSlots, menuDesign };
+  return { threePieceSlots, productImageSlots, productBatchSlots, productTableSlots, packageImageSlots, pictureWallSlots, pSignboardSlots, imageEditSlots, detailPageSlots, brandStorySlots, dataAnalysisSlots, menuDesign, storeDiagnosis };
 }

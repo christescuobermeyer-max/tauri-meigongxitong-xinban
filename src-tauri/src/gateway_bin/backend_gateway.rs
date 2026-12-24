@@ -18,12 +18,16 @@ mod apimart_task_store;
 mod brand_story;
 #[path = "../brand_story_clients.rs"]
 mod brand_story_clients;
+#[path = "../text_model.rs"]
+mod text_model;
 #[path = "../menu_design.rs"]
 mod menu_design;
 #[path = "../product_names.rs"]
 mod product_names;
 #[path = "../data_analysis.rs"]
 mod data_analysis;
+#[path = "../store_diagnosis.rs"]
+mod store_diagnosis;
 #[path = "../env_config.rs"]
 mod env_config;
 #[path = "../gateway_limiter.rs"]
@@ -135,6 +139,7 @@ fn build_router(state: AppState) -> Result<Router, String> {
         .route("/api/generate-image", post(generate_image))
         .route("/api/menu-organize", post(menu_organize).layer(axum::extract::DefaultBodyLimit::max(50 * 1024 * 1024)))
         .route("/api/product-names-organize", post(product_names_organize))
+        .route("/api/store-diagnosis", post(store_diagnosis_analyze).layer(axum::extract::DefaultBodyLimit::max(12 * 1024 * 1024)))
         .route("/api/data-analysis-extract", post(data_analysis_extract).layer(axum::extract::DefaultBodyLimit::max(12 * 1024 * 1024)))
         .route("/api/video/parse-douyin", post(parse_douyin_video))
         .route("/api/line-health", get(get_line_health))
@@ -175,6 +180,7 @@ async fn health() -> Json<HealthResponse> {
         ok: true,
         service: "csgh-backend-gateway",
         image_edit_canvas_guide: true,
+        store_diagnosis: text_model::api_key().is_ok(),
     })
 }
 
